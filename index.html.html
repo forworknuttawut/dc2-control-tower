@@ -1,0 +1,2223 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DC2 Control Tower — Live Monitor (GitHub Pages + Google Sheet)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-canvas: #f5f7f9;
+      --bg-surface: #ffffff;
+      --bm-mint: #dcfce7;
+      --bm-mint-border: #bbf7d0;
+      --bm-accent: #059669;
+      --bm-accent-dark: #047857;
+      --text-primary: #1e293b;
+      --text-secondary: #475569;
+      --text-muted: #94a3b8;
+      --border-hair: #e2e8f0;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --focus: #d97706;
+      --focus-bg: #fffbeb;
+      --nodata: #7c3aed;
+      --nodata-bg: #f5f3ff;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 12px;
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 18px 40px -10px rgba(15, 23, 42, 0.25);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      font-family: 'Sarabun', system-ui, -apple-system, sans-serif;
+      background: var(--bg-canvas); color: var(--text-primary);
+      font-size: 13px; line-height: 1.35;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 7px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+
+    .app-shell { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+    /* Topbar */
+    .topbar {
+      background: var(--bg-surface); border-bottom: 1px solid var(--border-hair);
+      min-height: 44px; padding: 5px 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-shrink: 0; overflow-x: auto; z-index: 40;
+    }
+    .brand-group { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bm-accent); box-shadow: 0 0 0 3px var(--bm-mint); }
+    .brand-title { font-weight: 700; font-size: 14px; white-space: nowrap; }
+    .stamp-badge {
+      padding: 2px 8px; border-radius: 999px;
+      background: var(--bm-mint); border: 1px solid var(--bm-mint-border);
+      color: #065f46; font-size: 11px; font-weight: 700; white-space: nowrap;
+    }
+    .mode-badge-dummy {
+      padding: 2px 8px; border-radius: 999px;
+      background: #fef3c7; border: 1px solid #fcd34d;
+      color: #92400e; font-size: 11px; font-weight: 700; white-space: nowrap;
+      cursor: pointer;
+    }
+    .mode-badge-live {
+      padding: 2px 8px; border-radius: 999px;
+      background: #dbeafe; border: 1px solid #93c5fd;
+      color: #1e40af; font-size: 11px; font-weight: 700; white-space: nowrap;
+      cursor: pointer;
+    }
+    .topbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    /* Dummy Clock Strip */
+    .dummy-clock {
+      display: none; align-items: center; gap: 4px;
+      background: #f8fafc; border: 1px solid var(--border-hair);
+      border-radius: 6px; padding: 2px 6px;
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      font-family: inherit; font-size: 11.5px; font-weight: 600;
+      border-radius: var(--radius-sm); border: 1px solid var(--border-hair);
+      background: var(--bg-surface); color: var(--text-primary);
+      padding: 4px 9px; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 4px;
+      transition: all 0.14s ease;
+    }
+    .btn:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-xs { padding: 2px 6px; font-size: 10.5px; }
+    .btn-mint { background: var(--bm-mint); border-color: var(--bm-mint-border); color: #065f46; }
+    .btn-mint:hover { background: #bbf7d0; }
+    .btn-primary { background: var(--bm-accent); border-color: var(--bm-accent); color: #ffffff; }
+    .btn-primary:hover { background: var(--bm-accent-dark); }
+    .btn-danger-solid { background: var(--danger); border-color: var(--danger); color: #ffffff; }
+
+    .inp, .sel {
+      font-family: inherit; font-size: 12px; color: var(--text-primary);
+      background: var(--bg-surface); border: 1px solid var(--border-hair);
+      border-radius: var(--radius-sm); height: 28px; padding: 0 8px; outline: none;
+    }
+    .inp:focus, .sel:focus { border-color: var(--bm-accent); }
+
+    /* Control Strip */
+    .control-strip { padding: 5px 8px 4px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+    .strip-card {
+      background: var(--bg-surface); border: 1px solid var(--border-hair); border-radius: 8px;
+      padding: 4px 8px; display: flex; align-items: center; justify-content: space-between;
+      gap: 6px; flex-wrap: wrap; box-shadow: var(--shadow-xs);
+    }
+    .kpi-pills { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .kpi-pill {
+      font-family: inherit; font-size: 11.5px; font-weight: 600;
+      padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border-hair);
+      background: var(--bg-surface); color: var(--text-secondary);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+    .kpi-pill:hover { background: #f8fafc; }
+    .kpi-pill .cnt { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 11px; }
+    .kpi-pill.pill-alert-default { background: #fef2f2; border-color: #f87171; color: #b91c1c; }
+    .kpi-pill.active-slate  { background: #1e293b; border-color: #1e293b; color: #fff; }
+    .kpi-pill.active-red    { background: #dc2626; border-color: #dc2626; color: #fff; }
+    .kpi-pill.active-amber  { background: #d97706; border-color: #d97706; color: #fff; }
+    .kpi-pill.active-purple { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+    .kpi-pill.active-orange { background: #ea580c; border-color: #ea580c; color: #fff; }
+    .kpi-pill.active-rose   { background: #be123c; border-color: #be123c; color: #fff; }
+    .kpi-pill.active-green  { background: #059669; border-color: #059669; color: #fff; }
+    .pill-sep { width: 1px; height: 18px; background: var(--border-hair); margin: 0 2px; flex-shrink: 0; }
+
+    .toggles-row, .toolbar-left, .toolbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .chk-label { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; color: var(--text-secondary); cursor: pointer; user-select: none; }
+    .chk-label input { width: 14px; height: 14px; accent-color: var(--bm-accent); cursor: pointer; margin: 0; }
+
+    .search-wrap { position: relative; display: inline-flex; align-items: center; }
+    .search-wrap .inp { width: 225px; padding-left: 24px; padding-right: 22px; }
+    .search-icon { position: absolute; left: 7px; font-size: 11px; color: var(--text-muted); pointer-events: none; }
+    .search-clear { position: absolute; right: 5px; border: none; background: none; color: var(--text-muted); cursor: pointer; font-size: 11px; display: none; }
+
+    .seg-group { display: inline-flex; background: #f1f5f9; border: 1px solid var(--border-hair); border-radius: 6px; padding: 2px; }
+    .seg-btn { border: none; background: transparent; font-family: inherit; font-size: 11px; font-weight: 600; color: var(--text-secondary); padding: 2px 8px; border-radius: 4px; cursor: pointer; }
+    .seg-btn.active { background: var(--bg-surface); color: var(--bm-accent-dark); box-shadow: var(--shadow-xs); }
+
+    /* Table */
+    .table-wrap-outer { flex: 1; min-height: 0; padding: 0 8px 6px; display: flex; flex-direction: column; }
+    .table-card {
+      flex: 1; min-height: 0; background: var(--bg-surface);
+      border: 1px solid var(--border-hair); border-radius: 9px;
+      overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow-xs);
+    }
+    .table-scroll { flex: 1; overflow: auto; position: relative; }
+    .monitor-table { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: max-content; min-width: 100%; }
+    .monitor-table th, .monitor-table td { border-right: 1px solid var(--border-hair); border-bottom: 1px solid var(--border-hair); vertical-align: middle; }
+    .monitor-table thead th {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--bm-mint); color: #065f46;
+      font-weight: 700; font-size: 10px; height: 24px; padding: 0 2px;
+      border-bottom: 1px solid var(--bm-mint-border); white-space: nowrap; text-align: center;
+    }
+    .monitor-table thead th.ta-left { text-align: left; padding-left: 5px; }
+    .monitor-table thead th.th-sort { cursor: pointer; user-select: none; }
+    .monitor-table thead th.th-sort:hover { background: #bbf7d0; }
+
+    @media (min-width: 960px) {
+      .pin-1  { position: sticky; left: 0px;   z-index: 10; }
+      .pin-2  { position: sticky; left: 116px; z-index: 10; }
+      .pin-3  { position: sticky; left: 148px; z-index: 10; }
+      .pin-4  { position: sticky; left: 204px; z-index: 10; }
+      .pin-5  { position: sticky; left: 242px; z-index: 10; }
+      .pin-6  { position: sticky; left: 300px; z-index: 10; }
+      .pin-7  { position: sticky; left: 402px; z-index: 10; }
+      .pin-8  { position: sticky; left: 474px; z-index: 10; }
+      .pin-9  { position: sticky; left: 518px; z-index: 10; }
+      .pin-10 { position: sticky; left: 572px; z-index: 10; box-shadow: 3px 0 6px -3px rgba(15, 23, 42, 0.14); }
+      .monitor-table thead th.pin-1, .monitor-table thead th.pin-2, .monitor-table thead th.pin-3,
+      .monitor-table thead th.pin-4, .monitor-table thead th.pin-5, .monitor-table thead th.pin-6,
+      .monitor-table thead th.pin-7, .monitor-table thead th.pin-8, .monitor-table thead th.pin-9,
+      .monitor-table thead th.pin-10 { z-index: 30; }
+    }
+
+    .data-row { height: 22px; }
+    .row-ok td.pin-cell { background: #ffffff; }
+    .row-ok:hover td.pin-cell { background: #f8fafc; }
+    .row-danger-un td.pin-cell { background: var(--danger-bg); }
+    .row-danger-un:hover td.pin-cell { background: #fee2e2; }
+    .row-danger-ck td.pin-cell, .row-focus-ck td.pin-cell, .row-nodata-ck td.pin-cell { background: #ffffff; }
+    .row-danger-ck:hover td.pin-cell, .row-focus-ck:hover td.pin-cell, .row-nodata-ck:hover td.pin-cell { background: #f8fafc; }
+    .row-focus-un td.pin-cell { background: var(--focus-bg); }
+    .row-focus-un:hover td.pin-cell { background: #fef3c7; }
+    .row-nodata-un td.pin-cell { background: #ffffff; }
+    .row-nodata-un:hover td.pin-cell { background: #f8fafc; }
+
+    .sev-b-danger { border-left: 3px solid var(--danger) !important; }
+    .sev-b-focus  { border-left: 3px solid var(--focus) !important; }
+    .sev-b-nodata { border-left: 3px solid transparent !important; }
+    .sev-b-ok     { border-left: 3px solid transparent !important; }
+
+    .ck-cell { display: flex; align-items: center; justify-content: center; gap: 3px; cursor: pointer; }
+    .status-dot { width: 6.5px; height: 6.5px; border-radius: 50%; flex-shrink: 0; }
+    .logged-tick { font-size: 10px; font-weight: 800; color: var(--bm-accent); line-height: 1; }
+
+    .mtag { display: inline-block; padding: 0 4px; border-radius: 4px; font-size: 9px; font-weight: 700; line-height: 1.35; white-space: nowrap; }
+    .mtag-d0   { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .mtag-d1   { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .mtag-type { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+
+    .sla-alert-pill { display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 9px; font-weight: 700; line-height: 1.25; white-space: nowrap; cursor: pointer; }
+    .sla-p-danger { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+    .sla-p-focus  { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+    .sla-p-ok     { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .sla-p-nodata { background: #f3e8ff; color: #6d28d9; border: 1px solid #d8b4fe; }
+
+    .rm-pencil-btn {
+      position: relative; width: 20px; height: 18px; padding: 0;
+      border: 1px solid transparent; border-radius: 4px; background: transparent;
+      color: #64748b; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .rm-pencil-btn:hover { background: var(--bm-mint); border-color: var(--bm-mint-border); color: var(--bm-accent-dark); }
+    .rm-pencil-btn.has-remark { background: #dcfce7; border-color: #86efac; color: #047857; }
+    .rm-pencil-dot { position: absolute; top: 1px; right: 1px; width: 4px; height: 4px; border-radius: 50%; background: #059669; }
+
+    .drop-cell { padding: 0 1px; text-align: center; cursor: pointer; overflow: hidden; }
+    .drop-cell:hover { filter: brightness(0.95); }
+    .dc-done     { background: #dcfce7; color: #166534; }
+    .dc-unload   { background: #dbeafe; color: #1d4ed8; }
+    .dc-upcoming { background: #e9eef5; color: #475569; }
+    .dc-eta60    { background: #fed7aa; color: #9a3412; box-shadow: inset 0 0 0 1.5px #ea580c; }
+    .dc-stuck    { background: #fecaca; color: #991b1b; }
+    .dc-skip     { background: #ffffff; color: #1e293b; box-shadow: inset 0 0 0 1.5px #dc2626; }
+    .dc-nodata   { background: #f3e8ff; color: #6d28d9; }
+    .dc-empty    { background: #ffffff; cursor: default; }
+    .dc-empty:hover { filter: none; }
+
+    .table-footer {
+      height: 36px; padding: 0 12px; background: #ffffff; border-top: 1px solid var(--border-hair);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-shrink: 0; font-size: 11.5px; color: var(--text-secondary); overflow-x: auto;
+    }
+    .legend-row { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+    .leg-item { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; }
+    .leg-swatch { width: 10px; height: 10px; border-radius: 3px; border: 1px solid rgba(15, 23, 42, 0.14); }
+
+    /* Tooltip */
+    #dropTooltip {
+      position: fixed; z-index: 120; pointer-events: none; max-width: 340px;
+      background: rgba(15, 23, 42, 0.96); color: #f8fafc;
+      border: 1px solid #334155; border-radius: 8px; padding: 9px 11px;
+      font-size: 11.5px; line-height: 1.48; box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.45);
+      display: none;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 90;
+      background: rgba(15, 23, 42, 0.48); backdrop-filter: blur(1.5px);
+      display: none; align-items: center; justify-content: center; padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-shell {
+      background: var(--bg-canvas); border: 1px solid var(--border-hair); border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg); width: 100%; max-height: 92vh;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-header {
+      background: #ffffff; padding: 12px 16px; border-bottom: 1px solid var(--border-hair);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+    }
+    .modal-subheader {
+      background: #f8fafc; padding: 8px 16px; border-bottom: 1px solid var(--border-hair);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 12px; color: var(--text-secondary); flex-shrink: 0;
+    }
+    .modal-body-1col {
+      flex: 1; overflow-y: auto; padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .clean-badge {
+      display: inline-block; padding: 2px 8px; border-radius: 5px;
+      font-size: 11px; font-weight: 700; white-space: nowrap;
+    }
+    .cb-green  { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+    .cb-amber  { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .cb-red    { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .cb-blue   { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+    .cb-purple { background: #f3e8ff; color: #6d28d9; border: 1px solid #d8b4fe; }
+    .cb-slate  { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+
+    /* Clean 1-Column Stop Card (Design 2) */
+    .stop-card-v2 {
+      background: #ffffff;
+      border: 1px solid var(--border-hair);
+      border-left: 4px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 11px 14px;
+      box-shadow: var(--shadow-xs);
+    }
+    .stop-card-v2.sc-done   { border-color: #bbf7d0; border-left: 4px solid #16a34a; }
+    .stop-card-v2.sc-amber  { border-color: #fcd34d; border-left: 4px solid #d97706; }
+    .stop-card-v2.sc-red    { border-color: #fca5a5; border-left: 4px solid #dc2626; }
+    .stop-card-v2.sc-skip   { border-color: #dc2626; border-left: 4px solid #dc2626; }
+    .stop-card-v2.sc-blue   { border-color: #93c5fd; border-left: 4px solid #2563eb; }
+    .stop-card-v2.sc-nodata { border-color: #d8b4fe; border-left: 4px solid #7c3aed; }
+
+    .sc-v2-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 7px;
+    }
+    .sc-v2-lines {
+      display: flex; flex-direction: column; gap: 4px;
+      font-size: 12px; color: var(--text-primary);
+    }
+    .sc-v2-pair {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px 16px;
+    }
+    @media (max-width: 640px) {
+      .sc-v2-pair { grid-template-columns: 1fr; }
+    }
+    .sc-v2-row {
+      display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+    }
+    .sc-v2-lbl {
+      display: inline-block; min-width: 142px;
+      color: var(--text-secondary); font-weight: 600; font-size: 11.5px;
+    }
+    .sc-v2-lbl-r {
+      display: inline-block; min-width: 128px;
+      color: var(--text-secondary); font-weight: 600; font-size: 11.5px;
+    }
+    .sc-v2-note-box {
+      margin-top: 9px; padding-top: 9px;
+      border-top: 1px dashed var(--border-hair);
+      display: flex; flex-direction: column; gap: 8px;
+      background: #f8fafc; padding: 9px 11px; border-radius: 6px;
+    }
+    .sc-v2-note-top {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .sc-v2-note-bot {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .sc-v2-saved-strip {
+      margin-top: 7px; padding: 5px 9px; border-radius: 5px;
+      background: #f8fafc; border: 1px solid var(--border-hair);
+      font-size: 11.5px; color: var(--text-secondary);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+
+    /* Sheet Preview Table (Daily_Log) */
+    .sheet-table { width: 100%; border-collapse: collapse; font-size: 11.5px; background: #ffffff; }
+    .sheet-table th {
+      position: sticky; top: 0; background: var(--bm-mint); color: #065f46;
+      padding: 6px 8px; border: 1px solid var(--bm-mint-border); text-align: left; white-space: nowrap;
+    }
+    .sheet-table td {
+      padding: 5px 8px; border: 1px solid var(--border-hair); white-space: nowrap;
+    }
+    .sheet-table tbody tr:hover { background: #f8fafc; }
+
+    /* Loading Spinner */
+    #loadingBar { display: none; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: var(--bm-accent-dark); }
+    .spinner { width: 13px; height: 13px; border: 2px solid #bbf7d0; border-top-color: #059669; border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Toast */
+    #toastStack { position: fixed; bottom: 14px; right: 14px; z-index: 150; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+    .toast-item {
+      pointer-events: auto; background: #0f172a; color: #ffffff; font-size: 12px;
+      padding: 7px 12px; border-radius: 8px; border-left: 4px solid var(--bm-accent);
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25); transition: all 0.2s;
+    }
+    .toast-item.t-warn  { border-left-color: #f59e0b; }
+    .toast-item.t-error { border-left-color: #ef4444; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-dot"></span>
+        <span class="brand-title">DC2 Control Tower — Live Monitor</span>
+        <span id="stampBadge" class="stamp-badge mono">กำลังโหลด...</span>
+        <span id="modeBadge" class="mode-badge-dummy" style="display:none;" onclick="configureApiUrl()" title="คลิกเพื่อตั้งค่า Web App URL ของ Google Sheet">โหมดดัมมี่</span>
+        <span id="loadingBar"><span class="spinner"></span> ซิงก์ Google Sheet...</span>
+      </div>
+      <div class="topbar-right">
+        <!-- Dummy Clock Controls -->
+        <div id="dummyClockBox" class="dummy-clock" title="เลื่อนเวลาจำลองเพื่อทดสอบสีแดง (+30..60น.) และเลย ETA >1ชม.">
+          <span style="font-size:10.5px;color:#64748b;">เวลาจำลอง</span>
+          <button class="btn btn-xs mono" onclick="shiftDummyClock(-30)">-30น.</button>
+          <button class="btn btn-xs mono" onclick="shiftDummyClock(30)">+30น.</button>
+          <button class="btn btn-xs mono btn-mint" onclick="setDummyClock('20:45')">20:45</button>
+        </div>
+
+        <button id="btnViewLog" class="btn" onclick="openLogSheetModal()" title="ดูข้อมูลที่บันทึกย้อนกลับเข้าแท็บ Daily_Log">แท็บ Daily_Log (<span id="logCountBadge" class="mono">0</span>)</button>
+        <button class="btn btn-mint" onclick="exportToExcel()" title="ส่งออกรายการที่แสดงอยู่พร้อม Remark เป็นไฟล์เปิดใน Excel ได้ทันที">Export Excel</button>
+        <label id="autoRefreshWrap" class="chk-label" title="รีเฟรชข้อมูลจาก Google Sheet อัตโนมัติทุก 2 นาที">
+          <input id="cbAutoRefresh" type="checkbox" onchange="toggleAutoRefresh()">
+          <span>ออโต้รีเฟรช (2 น.)</span>
+        </label>
+        <button id="btnResetDummy" class="btn" style="display:none;" onclick="resetDummyData()" title="คืนค่าข้อมูลดัมมี่เริ่มต้น">รีเซ็ตดัมมี่</button>
+        <button id="btnRefresh" class="btn btn-primary" onclick="fetchFromSheet(false)">รีเฟรช</button>
+      </div>
+    </header>
+
+    <!-- KPI & Filter Strip -->
+    <div class="control-strip">
+      <div class="strip-card">
+        <div id="kpiPillsBox" class="kpi-pills"></div>
+        <div class="toggles-row">
+          <label class="chk-label"><input id="cbHideChecked" type="checkbox" onchange="onFilterChanged()"><span>ซ่อนเช็คแล้ว</span></label>
+          <label class="chk-label"><input id="cbHideComplete" type="checkbox" onchange="onFilterChanged()"><span>ซ่อนปิดครบ</span></label>
+        </div>
+      </div>
+
+      <div class="strip-card" style="padding:5px 10px;">
+        <div class="toolbar-left">
+          <div class="search-wrap">
+            <span class="search-icon">ค้นหา</span>
+            <input id="searchBox" class="inp" type="text" style="padding-left:38px;" placeholder="LDT / ทะเบียน / พขร. / จังหวัดส่ง / สาขา..." oninput="onFilterChanged()">
+            <button id="searchClear" class="search-clear" onclick="clearSearch()">✕</button>
+          </div>
+          <select id="pickupDateFilter" class="sel" onchange="onFilterChanged()">
+            <option value="ALL">วันที่เข้ารับงาน: ทั้งหมด</option>
+          </select>
+          <div class="seg-group" title="กรองรอบส่ง (D+0 / D+1)">
+            <button id="slaBtn-ALL" class="seg-btn active" onclick="setSlaTypeFilter('ALL')">ทั้งหมด</button>
+            <button id="slaBtn-D+0" class="seg-btn mono"   onclick="setSlaTypeFilter('D+0')">D+0</button>
+            <button id="slaBtn-D+1" class="seg-btn mono"   onclick="setSlaTypeFilter('D+1')">D+1</button>
+          </div>
+          <select id="truckTypeFilter" class="sel" onchange="onFilterChanged()">
+            <option value="ALL">ประเภทรถ: ทั้งหมด</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Monitor Table -->
+    <div class="table-wrap-outer">
+      <div class="table-card">
+        <div id="tableScroll" class="table-scroll">
+          <table class="monitor-table">
+            <colgroup id="mainColgroup"></colgroup>
+            <thead id="mainThead"></thead>
+            <tbody id="mainTbody"></tbody>
+          </table>
+          <div id="emptyState" style="display:none;padding:42px 16px;text-align:center;color:#94a3b8;font-size:13px;">
+            ไม่พบรายการโหลดที่ตรงกับเงื่อนไขตัวกรอง
+          </div>
+        </div>
+
+        <footer class="table-footer">
+          <div class="legend-row">
+            <strong id="pageInfo" class="mono" style="color:var(--text-primary);">กำลังโหลดข้อมูล...</strong>
+            <span class="leg-item"><span class="leg-swatch" style="background:#dcfce7;"></span>จบงาน (EPOD)</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:#dbeafe;"></span>ถึงแล้ว</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:#e9eef5;"></span>ยังไม่ถึง</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:#fed7aa;border-color:#ea580c;"></span>เลย ETA &gt;1ชม.</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:#fecaca;"></span>อยู่นานเกินไป (+30..60น.)</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:#ffffff;border:1.5px solid #dc2626;"></span>ไม่ได้ปิดงาน (Cross)</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:#f3e8ff;"></span>No data</span>
+          </div>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Tooltip -->
+  <div id="dropTooltip"></div>
+
+  <!-- Modal 1: Truck Detail (Design 2: Clean 1-Column Full Width + Per-Store Note) -->
+  <div id="detailModal" class="modal-backdrop" onclick="if(event.target===this)closeDetailModal()">
+    <div class="modal-shell" style="max-width:940px;">
+      <div class="modal-header">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong style="font-size:15px;">Truck Detail</strong>
+          <span id="dtKeyBadge" class="clean-badge cb-green mono"></span>
+          <span id="dtSevBadge" class="clean-badge"></span>
+          <span id="dtTruckMetaTop" style="font-size:12.5px;font-weight:700;color:var(--text-primary);margin-left:4px;"></span>
+        </div>
+        <button class="btn btn-xs" onclick="closeDetailModal()" style="font-size:13px;padding:2px 9px;">✕</button>
+      </div>
+
+      <div id="dtSubHeader" class="modal-subheader"></div>
+
+      <div id="dtStopsList" class="modal-body-1col"></div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Daily_Log Sheet Inspector (Per-Store Key: Date|LDT|StoreCode) -->
+  <div id="logSheetModal" class="modal-backdrop" onclick="if(event.target===this)closeLogSheetModal()">
+    <div class="modal-shell" style="max-width:1160px;">
+      <div class="modal-header" style="background:var(--bm-mint);border-bottom-color:var(--bm-mint-border);">
+        <div>
+          <strong style="font-size:14.5px;color:#065f46;">ตัวอย่างข้อมูลที่บันทึกย้อนกลับลงแท็บ Daily_Log ใน Google Sheet (รายสาขา)</strong>
+          <div style="font-size:11px;color:#047857;">คีย์อ้างอิง RecordKey = วันที่เข้ารับงาน|LDT|รหัสสาขา (แยกแท็บไว้ในไฟล์เดิม ไม่ทับข้อมูลดิบและไม่ขยับเวลาอัปเดตชีตหลัก)</div>
+        </div>
+        <button class="btn btn-xs" onclick="closeLogSheetModal()" style="font-size:13px;padding:2px 9px;">✕</button>
+      </div>
+      <div style="flex:1;overflow:auto;padding:12px;background:#ffffff;">
+        <table class="sheet-table">
+          <thead>
+            <tr>
+              <th>RecordKey</th>
+              <th>PickupDate</th>
+              <th>LDT</th>
+              <th>รหัสสาขา</th>
+              <th>ชื่อสาขา</th>
+              <th>ทะเบียน</th>
+              <th>Status</th>
+              <th>สาเหตุมาตรฐาน</th>
+              <th>เลื่อนส่ง</th>
+              <th>Remark</th>
+              <th>Done</th>
+              <th>CheckingTime</th>
+            </tr>
+          </thead>
+          <tbody id="logSheetTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toastStack"></div>
+
+  <script>
+    // =========================================================================
+    // ★ ตั้งค่าลิงก์เชื่อมต่อ GOOGLE SHEET (สำหรับขึ้น GitHub Pages) ★
+    // นำ Web App URL ที่ได้จากการ Deploy Code.gs มาวางในเครื่องหมายคำพูดด้านล่าง
+    // ตัวอย่าง: 'https://script.google.com/macros/s/AKfycbx.../exec'
+    // (หากปล่อยว่างไว้ ระบบจะรันโหมดดัมมี่ให้อัตโนมัติ หรือคลิกป้าย "โหมดดัมมี่" เพื่อวาง URL ได้)
+    // =========================================================================
+    const APPS_SCRIPT_API_URL = 'https://script.google.com/macros/s/AKfycbygRT9zKTiefr-wJXg8tuw47_m6keiGlWBtK_tI6jieIpRc48po54gU8bWdT53Af6VU/exec';
+
+    const API_URL_STORAGE_KEY = 'dc2_apps_script_api_url_v1';
+    const DUMMY_LOG_STORAGE_KEY = 'dc2_apps_script_dummy_logs_v2';
+    const PENCIL_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>';
+
+    function getActiveApiUrl() {
+      const hardcoded = String(APPS_SCRIPT_API_URL || '').trim();
+      if (hardcoded) return hardcoded;
+      try {
+        return String(localStorage.getItem(API_URL_STORAGE_KEY) || '').trim();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function configureApiUrl() {
+      const current = getActiveApiUrl();
+      const input = window.prompt(
+        'วาง Web App URL จาก Google Apps Script (ลงท้ายด้วย /exec)\n(ปล่อยว่างแล้วกด OK เพื่อกลับไปใช้โหมดดัมมี่)',
+        current
+      );
+      if (input === null) return;
+      const cleaned = input.trim();
+      try {
+        if (cleaned) localStorage.setItem(API_URL_STORAGE_KEY, cleaned);
+        else localStorage.removeItem(API_URL_STORAGE_KEY);
+      } catch (e) {}
+      fetchFromSheet(false);
+    }
+
+    // =========================================================================
+    // DUMMY DATASET (MAPPED TO REAL 25-COLUMN FORMAT: DC2-05-1 .. DC2-05-25)
+    // =========================================================================
+    function buildDummyPayload() {
+      const RAW_25_COLS = [
+        ['DC2','','','5/12/2026','','DC2-05-1-0',1,'','Z02DO261202203','4W','1ฒฬ524','5/12/2026 10:04','สมุทรปราการ','TKN','อภิเชษฐ์ เขทำ','D+0','839417586','6/12/2026 21:00','5/12/2026 10:35','5/12/2026 11:58','5/12/2026 11:39','5/12/2026 13:02','5/12/2026 11:39','5/12/2026 13:03','5/12/2026 10:01'],
+        ['1251','บางพึ่ง',1,'5/12/2026','10:04:00','DC2-05-1-1',1,'','Z02DO261202203','4W','1ฒฬ524','','สมุทรปราการ','TKN','อภิเชษฐ์ เขทำ','D+0','839417586','6/12/2026 21:00','5/12/2026 12:57','5/12/2026 12:57','5/12/2026 14:01','5/12/2026 14:01','5/12/2026 14:02','5/12/2026 14:02','5/12/2026 11:28'],
+        ['DC2','','','5/12/2026','','DC2-05-2-0',1,'','Z02DO261202180','4WJ','3ฒย6641','5/12/2026 9:03','กรุงเทพมหานคร','ทวีพงษ์','ไพศาล พาเหลี่ยม','D+0','065-930-9066','6/12/2026 21:00','5/12/2026 11:04','5/12/2026 12:25','5/12/2026 10:52','5/12/2026 12:13','5/12/2026 10:52','5/12/2026 12:13','5/12/2026 9:03'],
+        ['1226','นนทรี 14',1,'5/12/2026','9:03:00','DC2-05-2-1',1,'','Z02DO261202180','4WJ','3ฒย6641','','กรุงเทพมหานคร','ทวีพงษ์','ไพศาล พาเหลี่ยม','D+0','065-930-9066','6/12/2026 21:00','5/12/2026 13:20','5/12/2026 13:20','5/12/2026 13:08','5/12/2026 13:08','5/12/2026 13:08','5/12/2026 13:08','5/12/2026 10:20'],
+        ['DC2','','','5/12/2026','','DC2-05-3-0',1,'','Z02DO261202200','4WJ','4ฒง8658','5/12/2026 9:41','กรุงเทพมหานคร','TDM','เจตพล คุณะนาม','D+0','081-329-0605','6/12/2026 21:00','5/12/2026 11:07','5/12/2026 12:55','5/12/2026 11:33','5/12/2026 13:21','5/12/2026 11:33','5/12/2026 13:22','5/12/2026 9:16'],
+        ['911','แฉล้มนิมิตร',1,'5/12/2026','9:41:00','DC2-05-3-1',1,'','Z02DO261202200','4WJ','4ฒง8658','','กรุงเทพมหานคร','TDM','เจตพล คุณะนาม','D+0','081-329-0605','6/12/2026 21:00','5/12/2026 13:55','5/12/2026 13:55','5/12/2026 14:21','5/12/2026 14:21','5/12/2026 14:22','5/12/2026 14:22','5/12/2026 11:48'],
+        ['DC2','','','5/12/2026','','DC2-05-4-0',1,'','Z02DO261202201','4WJ','3ฒฎ4525','5/12/2026 9:26','กรุงเทพมหานคร','JKP','อรรถพล ขามยิ่ง','D+0','092-669-7718','6/12/2026 21:00','5/12/2026 11:06','5/12/2026 12:52','5/12/2026 11:10','5/12/2026 12:56','5/12/2026 11:17','5/12/2026 13:04','5/12/2026 9:21'],
+        ['1790','ซอยสาธุประดิษฐ์ 57',1,'5/12/2026','9:19:00','DC2-05-4-1',1,'','Z02DO261202201','4WJ','3ฒฎ4525','','กรุงเทพมหานคร','JKP','อรรถพล ขามยิ่ง','D+0','092-669-7718','6/12/2026 21:00','5/12/2026 13:50','5/12/2026 13:50','5/12/2026 13:54','5/12/2026 13:54','5/12/2026 14:02','5/12/2026 14:02','5/12/2026 11:45'],
+        ['DC2','','','5/12/2026','','DC2-05-5-0',1,'','Z02DO261202202','4WJ','4ฒฉ1127','5/12/2026 9:44','สมุทรปราการ','TDM','อภิวัฒน์ ลาโพธิ์','D+0','098-569-2670','6/12/2026 21:00','5/12/2026 10:50','5/12/2026 12:13','5/12/2026 11:19','5/12/2026 12:42','5/12/2026 11:19','5/12/2026 12:43','5/12/2026 9:19'],
+        ['1251','บางพึ่ง',1,'5/12/2026','9:44:00','DC2-05-5-1',1,'','Z02DO261202202','4WJ','4ฒฉ1127','','สมุทรปราการ','TDM','อภิวัฒน์ ลาโพธิ์','D+0','098-569-2670','6/12/2026 21:00','5/12/2026 13:12','5/12/2026 13:12','5/12/2026 13:41','5/12/2026 13:41','5/12/2026 13:42','5/12/2026 13:42','5/12/2026 10:36'],
+        ['DC2','','','5/12/2026','','DC2-05-6-0',1,'','Z02DO261202204','4WJ','4ฒฐ3290','5/12/2026 10:20','กรุงเทพมหานคร','TDM','สมชาย แพ่งพันธ์','D+0','092-803-7763','6/12/2026 21:00','5/12/2026 11:16','5/12/2026 12:31','5/12/2026 12:03','5/12/2026 13:18','5/12/2026 12:21','5/12/2026 13:37','5/12/2026 9:59'],
+        ['1446','พุทธบูชา36',1,'5/12/2026','10:02:00','DC2-05-6-1',1,'','Z02DO261202204','4WJ','4ฒฐ3290','','กรุงเทพมหานคร','TDM','สมชาย แพ่งพันธ์','D+0','092-803-7763','6/12/2026 21:00','5/12/2026 13:39','5/12/2026 13:39','5/12/2026 14:26','5/12/2026 14:26','5/12/2026 14:45','5/12/2026 14:45','5/12/2026 11:32'],
+        ['DC2','','','5/12/2026','','DC2-05-7-0',1,'','Z02DO261202205','4WJ','4ฒค6870','5/12/2026 10:23','กรุงเทพมหานคร','SK24','ณภัทร รอดสุโข','D+0','063-243-4672','6/12/2026 21:00','5/12/2026 11:12','5/12/2026 12:19','5/12/2026 12:20','5/12/2026 13:27','5/12/2026 12:20','5/12/2026 13:27','5/12/2026 9:25'],
+        ['2158','ประชาอุทิศ79',1,'5/12/2026','10:23:00','DC2-05-7-1',1,'','Z02DO261202205','4WJ','4ฒค6870','','กรุงเทพมหานคร','SK24','ณภัทร รอดสุโข','D+0','063-243-4672','6/12/2026 21:00','5/12/2026 13:24','5/12/2026 13:24','5/12/2026 14:32','5/12/2026 14:32','5/12/2026 14:32','5/12/2026 14:32',''],
+        ['DC2','','','5/12/2026','','DC2-05-8-0',1,'','Z02DO261202206','4WJ','3ฒย6639','5/12/2026 11:13','กรุงเทพมหานคร','ทวีพงษ์','สิทธิชัย สังข์สิทธิ์','D+0','082-177-6812','6/12/2026 21:00','5/12/2026 11:13','5/12/2026 12:29','No data','No data','5/12/2026 13:11','5/12/2026 14:28','5/12/2026 10:01'],
+        ['1208','ประชาอุทิศ76',1,'5/12/2026','','DC2-05-8-1',1,'','Z02DO261202206','4WJ','3ฒย6639','','กรุงเทพมหานคร','ทวีพงษ์','สิทธิชัย สังข์สิทธิ์','D+0','082-177-6812','6/12/2026 21:00','5/12/2026 13:32','5/12/2026 13:32','No data','No data','5/12/2026 15:31','5/12/2026 15:31',''],
+        ['DC2','','','5/12/2026','','DC2-05-9-0',3,'','Z02DO261202207','4WJ','4ฒฉ1146','5/12/2026 10:29','กรุงเทพมหานคร','TDM','อิทธิพล พุ่มเรืองนาม','D+0','061-237-6073','6/12/2026 21:00','5/12/2026 11:16','5/12/2026 12:31','5/12/2026 12:30','5/12/2026 13:45','5/12/2026 12:30','5/12/2026 13:46','5/12/2026 9:59'],
+        ['1446','พุทธบูชา36',1,'5/12/2026','10:29:00','DC2-05-9-1',3,'','Z02DO261202207','4WJ','4ฒฉ1146','','กรุงเทพมหานคร','TDM','อิทธิพล พุ่มเรืองนาม','D+0','061-237-6073','6/12/2026 21:00','5/12/2026 12:52','5/12/2026 14:00','5/12/2026 14:06','5/12/2026 15:14','5/12/2026 14:07','5/12/2026 15:15','5/12/2026 11:46'],
+        ['2158','ประชาอุทิศ79',2,'5/12/2026','10:29:00','DC2-05-9-2',3,'','Z02DO261202207','4WJ','4ฒฉ1146','','กรุงเทพมหานคร','TDM','อิทธิพล พุ่มเรืองนาม','D+0','061-237-6073','6/12/2026 21:00','5/12/2026 14:15','5/12/2026 15:32','5/12/2026 15:29','5/12/2026 16:46','5/12/2026 15:30','5/12/2026 16:47',''],
+        ['1208','ประชาอุทิศ76',3,'5/12/2026','10:29:00','DC2-05-9-3',3,'','Z02DO261202207','4WJ','4ฒฉ1146','','กรุงเทพมหานคร','TDM','อิทธิพล พุ่มเรืองนาม','D+0','061-237-6073','6/12/2026 21:00','5/12/2026 16:35','5/12/2026 16:35','5/12/2026 17:49','5/12/2026 17:49','5/12/2026 17:50','5/12/2026 17:50',''],
+        ['DC2','','','5/12/2026','','DC2-05-10-0',1,'','Z02DO261202192','4WJ','4ฒฐ3278','5/12/2026 8:57','กรุงเทพมหานคร','TDM','ปริญญา ผูกจันทร์','D+0','094-750-7075','6/12/2026 21:00','5/12/2026 11:05','5/12/2026 12:29','5/12/2026 10:35','5/12/2026 11:59','5/12/2026 10:47','5/12/2026 11:34','5/12/2026 8:12'],
+        ['1297','ซอยประดู่1(วัดดอกไม้)',1,'5/12/2026','8:45:00','DC2-05-10-1',1,'','Z02DO261202192','4WJ','4ฒฐ3278','5/12/2026 11:34','กรุงเทพมหานคร','TDM','ปริญญา ผูกจันทร์','D+0','094-750-7075','6/12/2026 21:00','5/12/2026 13:26','5/12/2026 13:26','5/12/2026 12:56','5/12/2026 12:56','5/12/2026 12:31','5/12/2026 12:31','5/12/2026 10:08'],
+        ['DC2','','','5/12/2026','','DC2-05-11-0',2,'','Z02DO261202193','4WJ','4ฒข4773','5/12/2026 9:01','กรุงเทพมหานคร','TDM','ศุภโชค พาพานทาง','D+0','096 7835708','6/12/2026 21:00','5/12/2026 11:04','5/12/2026 12:25','5/12/2026 10:46','5/12/2026 12:07','5/12/2026 10:50','5/12/2026 10:43','5/12/2026 8:48'],
+        ['1226','นนทรี 14',1,'5/12/2026','8:57:00','DC2-05-11-1',2,'','Z02DO261202193','4WJ','4ฒข4773','5/12/2026 10:43','กรุงเทพมหานคร','TDM','ศุภโชค พาพานทาง','D+0','096 7835708','6/12/2026 21:00','5/12/2026 12:42','5/12/2026 14:07','5/12/2026 12:24','5/12/2026 13:49','5/12/2026 11:00','5/12/2026 12:25','5/12/2026 10:04'],
+        ['1297','ซอยประดู่1(วัดดอกไม้)',2,'5/12/2026','8:57:00','DC2-05-11-2',2,'','Z02DO261202193','4WJ','4ฒข4773','','กรุงเทพมหานคร','TDM','ศุภโชค พาพานทาง','D+0','096 7835708','6/12/2026 21:00','5/12/2026 15:04','5/12/2026 15:04','5/12/2026 14:46','5/12/2026 14:46','5/12/2026 13:22','5/12/2026 13:22','5/12/2026 10:53'],
+        ['DC2','','','5/12/2026','','DC2-05-12-0',1,'','Z02DO261202194','4WJ','4ฒฐ3271','5/12/2026 9:42','กรุงเทพมหานคร','TDM','ธีรศักดิ์ ไชยสงค์','D+0','093-441-3724','6/12/2026 21:00','5/12/2026 11:03','5/12/2026 12:16','5/12/2026 11:30','5/12/2026 12:43','5/12/2026 11:30','5/12/2026 12:43','5/12/2026 9:30'],
+        ['1880','ถนนนนทรี',1,'5/12/2026','9:42:00','DC2-05-12-1',1,'','Z02DO261202194','4WJ','4ฒฐ3271','','กรุงเทพมหานคร','TDM','ธีรศักดิ์ ไชยสงค์','D+0','093-441-3724','6/12/2026 21:00','5/12/2026 13:11','5/12/2026 13:11','5/12/2026 13:38','5/12/2026 13:38','5/12/2026 13:38','5/12/2026 13:38','5/12/2026 10:58'],
+        ['DC2','','','5/12/2026','','DC2-05-13-0',1,'','Z02DO261202195','4WJ','4ฒง8662','5/12/2026 9:00','กรุงเทพมหานคร','TDM','วิชัย แสงกาศ','D+0','099-437-2564','6/12/2026 21:00','5/12/2026 11:03','5/12/2026 12:35','5/12/2026 10:45','5/12/2026 12:17','5/12/2026 10:48','5/12/2026 11:44','5/12/2026 8:48'],
+        ['1502','ถนนนางลิ้นจี่ ซอย8',1,'5/12/2026','8:57:00','DC2-05-13-1',1,'','Z02DO261202195','4WJ','4ฒง8662','5/12/2026 11:44','กรุงเทพมหานคร','TDM','วิชัย แสงกาศ','D+0','099-437-2564','6/12/2026 21:00','5/12/2026 13:27','5/12/2026 13:27','5/12/2026 13:09','5/12/2026 13:09','5/12/2026 12:36','5/12/2026 12:36','5/12/2026 10:15'],
+        ['DC2','','','5/12/2026','','DC2-05-14-0',2,'','Z02DO261202196','4WJ','4ฒฆ3224','5/12/2026 9:41','กรุงเทพมหานคร','TDM','ธนกฤษ ธีรมณีโชติ','D+0','086-140-7266','6/12/2026 21:00','5/12/2026 11:03','5/12/2026 12:35','5/12/2026 11:18','5/12/2026 12:50','5/12/2026 11:29','5/12/2026 13:01','5/12/2026 8:38'],
+        ['1502','ถนนนางลิ้นจี่ ซอย8',1,'5/12/2026','9:30:00','DC2-05-14-1',2,'','Z02DO261202196','4WJ','4ฒฆ3224','','กรุงเทพมหานคร','TDM','ธนกฤษ ธีรมณีโชติ','D+0','086-140-7266','6/12/2026 21:00','5/12/2026 12:50','5/12/2026 14:03','5/12/2026 13:05','5/12/2026 14:18','5/12/2026 13:16','5/12/2026 14:29',''],
+        ['1880','ถนนนนทรี',2,'5/12/2026','9:30:00','DC2-05-14-2',2,'','Z02DO261202196','4WJ','4ฒฆ3224','','กรุงเทพมหานคร','TDM','ธนกฤษ ธีรมณีโชติ','D+0','086-140-7266','6/12/2026 21:00','5/12/2026 14:58','5/12/2026 14:58','5/12/2026 15:13','5/12/2026 15:13','5/12/2026 15:24','5/12/2026 15:24',''],
+        ['DC2','','','5/12/2026','','DC2-05-15-0',1,'','Z02DO261202197','4WJ','4ฒข4762','5/12/2026 9:59','กรุงเทพมหานคร','TDM','วิรัตน์ ยิ้มละมัย','D+0','084-469-3296','6/12/2026 21:00','5/12/2026 11:02','5/12/2026 11:58','5/12/2026 11:46','5/12/2026 12:42','5/12/2026 11:46','5/12/2026 12:42','5/12/2026 9:10'],
+        ['2078','คาราบาว พระราม 3',1,'5/12/2026','9:59:00','DC2-05-15-1',1,'','Z02DO261202197','4WJ','4ฒข4762','','กรุงเทพมหานคร','TDM','วิรัตน์ ยิ้มละมัย','D+0','084-469-3296','6/12/2026 21:00','5/12/2026 12:52','5/12/2026 12:52','5/12/2026 13:36','5/12/2026 13:36','5/12/2026 13:36','5/12/2026 13:36',''],
+        ['DC2','','','5/12/2026','','DC2-05-16-0',1,'','Z02DO261202198','4WJ','3ฒก98','5/12/2026 9:21','กรุงเทพมหานคร','TDM','เจริญ คำผง','D+0','098-189-1765','6/12/2026 21:00','5/12/2026 11:03','5/12/2026 12:58','5/12/2026 11:03','5/12/2026 12:58','5/12/2026 11:09','5/12/2026 13:04','5/12/2026 8:21'],
+        ['2140','ถนนสาธุประดิษฐ์',1,'5/12/2026','9:15:00','DC2-05-16-1',1,'','Z02DO261202198','4WJ','3ฒก98','','กรุงเทพมหานคร','TDM','เจริญ คำผง','D+0','098-189-1765','6/12/2026 21:00','5/12/2026 13:52','5/12/2026 13:52','5/12/2026 13:52','5/12/2026 13:52','5/12/2026 13:58','5/12/2026 13:58','5/12/2026 10:59'],
+        ['DC2','','','5/12/2026','','DC2-05-17-0',1,'','Z02DO261202199','4WJ','4ฒฉ1125','5/12/2026 8:43','กรุงเทพมหานคร','TDM','เจตพล คุณะนาม','D+0','081-329-0605','6/12/2026 21:00','5/12/2026 11:07','5/12/2026 12:55','5/12/2026 10:35','5/12/2026 12:23','5/12/2026 10:35','5/12/2026 12:24','5/12/2026 8:30'],
+        ['911','แฉล้มนิมิตร',1,'5/12/2026','8:43:00','DC2-05-17-1',1,'','Z02DO261202199','4WJ','4ฒฉ1125','','กรุงเทพมหานคร','TDM','เจตพล คุณะนาม','D+0','081-329-0605','6/12/2026 21:00','5/12/2026 13:55','5/12/2026 13:55','5/12/2026 13:23','5/12/2026 13:23','5/12/2026 13:24','5/12/2026 13:24',''],
+        ['DC2','','','5/12/2026','','DC2-05-18-0',4,'','Z02DO261202181','6W','722040','5/12/2026 10:10','กรุงเทพมหานคร','TDM','จตุรงค์ โสสุทธิ์','D+0','080-840-7594','6/12/2026 21:00','5/12/2026 11:41','5/12/2026 12:24','5/12/2026 11:51','5/12/2026 12:34','5/12/2026 11:51','5/12/2026 12:34','5/12/2026 7:52'],
+        ['768','พัฒนาชนบท4',1,'5/12/2026','10:10:00','DC2-05-18-1',4,'','Z02DO261202181','6W','722040','','กรุงเทพมหานคร','TDM','จตุรงค์ โสสุทธิ์','D+0','080-840-7594','6/12/2026 21:00','5/12/2026 12:45','5/12/2026 13:17','5/12/2026 12:55','5/12/2026 13:27','5/12/2026 12:55','5/12/2026 13:27','5/12/2026 11:09'],
+        ['1278','กาญจนาภิเษก12',2,'5/12/2026','10:10:00','DC2-05-18-2',4,'','Z02DO261202181','6W','722040','','กรุงเทพมหานคร','TDM','จตุรงค์ โสสุทธิ์','D+0','080-840-7594','6/12/2026 21:00','5/12/2026 13:40','5/12/2026 14:30','5/12/2026 13:50','5/12/2026 14:40','5/12/2026 13:50','5/12/2026 14:40',''],
+        ['1340','ซอย เคหะร่มเกล้า64',3,'5/12/2026','10:10:00','DC2-05-18-3',4,'','Z02DO261202181','6W','722040','','กรุงเทพมหานคร','TDM','จตุรงค์ โสสุทธิ์','D+0','080-840-7594','6/12/2026 21:00','5/12/2026 15:00','5/12/2026 15:47','5/12/2026 15:10','5/12/2026 15:57','5/12/2026 15:10','5/12/2026 15:58',''],
+        ['1703','นิคมลาดกระบัง',4,'5/12/2026','10:10:00','DC2-05-18-4',4,'','Z02DO261202181','6W','722040','','กรุงเทพมหานคร','TDM','จตุรงค์ โสสุทธิ์','D+0','080-840-7594','6/12/2026 21:00','5/12/2026 16:40','5/12/2026 16:40','5/12/2026 16:50','5/12/2026 16:50','5/12/2026 16:51','5/12/2026 16:51',''],
+        ['DC2','','','5/12/2026','','DC2-05-19-0',4,'','Z02DO261202171','10W','718943','5/12/2026 10:46','กรุงเทพมหานคร','TDM-DC1','ปฏิพัทธ์ ฝ่าพิมาย','D+0','093-023-6336','6/12/2026 21:00','5/12/2026 12:22','5/12/2026 13:00','5/12/2026 12:23','5/12/2026 13:01','5/12/2026 12:23','5/12/2026 13:02','5/12/2026 8:39'],
+        ['2020','กาญจนาภิเษก57',1,'5/12/2026','10:46:00','DC2-05-19-1',4,'','Z02DO261202171','10W','718943','','กรุงเทพมหานคร','TDM-DC1','ปฏิพัทธ์ ฝ่าพิมาย','D+0','093-023-6336','6/12/2026 21:00','5/12/2026 13:14','5/12/2026 14:11','5/12/2026 13:15','5/12/2026 14:12','5/12/2026 13:16','5/12/2026 14:13','5/12/2026 11:46'],
+        ['2108','ตลาดทุ่งเศรษฐี',2,'5/12/2026','10:46:00','DC2-05-19-2',4,'','Z02DO261202171','10W','718943','','กรุงเทพมหานคร','TDM-DC1','ปฏิพัทธ์ ฝ่าพิมาย','D+0','093-023-6336','6/12/2026 21:00','5/12/2026 14:26','5/12/2026 15:13','5/12/2026 14:27','5/12/2026 15:14','5/12/2026 14:28','5/12/2026 15:15',''],
+        ['1122','กิ่งแก้ว25/1',3,'5/12/2026','10:46:00','DC2-05-19-3',4,'','Z02DO261202171','10W','718943','','กรุงเทพมหานคร','TDM-DC1','ปฏิพัทธ์ ฝ่าพิมาย','D+0','093-023-6336','6/12/2026 21:00','#VALUE!','#VALUE!','No data','No data','No data','No data',''],
+        ['2593','กาญจนาภิเษก25',4,'5/12/2026','10:46:00','DC2-05-19-4',4,'','Z02DO261202171','10W','718943','','กรุงเทพมหานคร','TDM-DC1','ปฏิพัทธ์ ฝ่าพิมาย','D+0','093-023-6336','6/12/2026 21:00','#VALUE!','#VALUE!','No data','No data','No data','No data',''],
+        ['DC2','','','5/12/2026','','DC2-05-20-0',5,'','Z02DO261202173','10W','719020','5/12/2026 10:25','กรุงเทพมหานคร','TDM-DC1','นพพร คำพงษ์พี','D+0','065-479-6544','6/12/2026 21:00','5/12/2026 12:24','5/12/2026 13:08','5/12/2026 12:04','5/12/2026 12:48','5/12/2026 12:04','5/12/2026 12:49','5/12/2026 8:40'],
+        ['1482','สุขาภิบาล 2 ซอย 24',1,'5/12/2026','10:25:00','DC2-05-20-1',5,'','Z02DO261202173','10W','719020','','กรุงเทพมหานคร','TDM-DC1','นพพร คำพงษ์พี','D+0','065-479-6544','6/12/2026 21:00','5/12/2026 13:30','5/12/2026 14:13','5/12/2026 13:10','5/12/2026 13:53','5/12/2026 13:11','5/12/2026 13:54','5/12/2026 11:17'],
+        ['1569','กิ่งแก้ว29/2',2,'5/12/2026','10:25:00','DC2-05-20-2',5,'','Z02DO261202173','10W','719020','','กรุงเทพมหานคร','TDM-DC1','นพพร คำพงษ์พี','D+0','065-479-6544','6/12/2026 21:00','5/12/2026 14:26','5/12/2026 15:08','5/12/2026 14:06','5/12/2026 14:48','5/12/2026 14:07','5/12/2026 14:49',''],
+        ['1167','ซอยกิ่งแก้ว37',3,'5/12/2026','10:25:00','DC2-05-20-3',5,'','Z02DO261202173','10W','719020','','กรุงเทพมหานคร','TDM-DC1','นพพร คำพงษ์พี','D+0','065-479-6544','6/12/2026 21:00','5/12/2026 15:42','5/12/2026 16:25','5/12/2026 15:22','5/12/2026 16:05','5/12/2026 15:23','5/12/2026 16:06',''],
+        ['922','รามคำแหง-มีสทีน',4,'5/12/2026','10:25:00','DC2-05-20-4',5,'','Z02DO261202173','10W','719020','','กรุงเทพมหานคร','TDM-DC1','นพพร คำพงษ์พี','D+0','065-479-6544','6/12/2026 21:00','5/12/2026 16:48','5/12/2026 18:06','5/12/2026 16:28','5/12/2026 17:46','5/12/2026 16:29','5/12/2026 17:47',''],
+        ['719','รามคำแหง68',5,'5/12/2026','10:25:00','DC2-05-20-5',5,'','Z02DO261202173','10W','719020','','กรุงเทพมหานคร','TDM-DC1','นพพร คำพงษ์พี','D+0','065-479-6544','6/12/2026 21:00','5/12/2026 18:59','5/12/2026 18:59','5/12/2026 18:39','5/12/2026 18:39','5/12/2026 18:40','5/12/2026 18:40',''],
+        ['DC2','','','5/12/2026','','DC2-05-21-0',2,'','Z02DO261202208','4WJ','4ฒง8639','5/12/2026 11:06','กรุงเทพมหานคร','TDM','สุธี ฮ้งเจริญ','D+0','099-136-8139','6/12/2026 21:00','5/12/2026 11:49','5/12/2026 12:46','5/12/2026 13:10','5/12/2026 14:07','5/12/2026 13:10','5/12/2026 14:08','5/12/2026 10:41'],
+        ['1748','ประชาอุทิศ 84',1,'5/12/2026','11:06:00','DC2-05-21-1',2,'','Z02DO261202208','4WJ','4ฒง8639','','กรุงเทพมหานคร','TDM','สุธี ฮ้งเจริญ','D+0','099-136-8139','6/12/2026 21:00','5/12/2026 13:03','5/12/2026 14:30','5/12/2026 14:24','5/12/2026 15:51','5/12/2026 14:25','5/12/2026 15:52',''],
+        ['1408','ประชาอุทิศ90',2,'5/12/2026','11:06:00','DC2-05-21-2',2,'','Z02DO261202208','4WJ','4ฒง8639','','กรุงเทพมหานคร','TDM','สุธี ฮ้งเจริญ','D+0','099-136-8139','6/12/2026 21:00','5/12/2026 15:41','5/12/2026 15:41','5/12/2026 17:02','5/12/2026 17:02','5/12/2026 17:03','5/12/2026 17:03',''],
+        ['DC2','','','5/12/2026','','DC2-05-22-0',1,'','Z02DO261202209','4WJ','4ฒก8643','5/12/2026 11:12','กรุงเทพมหานคร','TDM','อนุลักษณ์ นันทะกร','D+0','098-853-4462','6/12/2026 21:00','5/12/2026 11:43','5/12/2026 13:10','5/12/2026 13:10','5/12/2026 14:37','5/12/2026 13:10','5/12/2026 14:37','5/12/2026 10:39'],
+        ['1408','ประชาอุทิศ90',1,'5/12/2026','11:12:00','DC2-05-22-1',1,'','Z02DO261202209','4WJ','4ฒก8643','','กรุงเทพมหานคร','TDM','อนุลักษณ์ นันทะกร','D+0','098-853-4462','6/12/2026 21:00','5/12/2026 14:21','5/12/2026 14:21','5/12/2026 15:48','5/12/2026 15:48','5/12/2026 15:48','5/12/2026 15:48',''],
+        ['DC2','','','5/12/2026','','DC2-05-23-0',2,'','Z02DO261202210','4WJ','3ฒก459','5/12/2026 10:00','กรุงเทพมหานคร','TDM','นันท์ สุขเจริญ','D+0','099-998-3081','6/12/2026 21:00','5/12/2026 11:33','5/12/2026 12:52','5/12/2026 12:18','5/12/2026 13:37','5/12/2026 11:48','5/12/2026 13:08','5/12/2026 9:59'],
+        ['1700','เคหะร่มเกล้า ซอย18',1,'5/12/2026','10:30:00','DC2-05-23-1',2,'','Z02DO261202210','4WJ','3ฒก459','','กรุงเทพมหานคร','TDM','นันท์ สุขเจริญ','D+0','099-998-3081','6/12/2026 21:00','5/12/2026 13:17','5/12/2026 14:06','5/12/2026 14:02','5/12/2026 14:51','5/12/2026 13:33','5/12/2026 11:34','5/12/2026 11:55'],
+        ['1278','กาญจนาภิเษก12',2,'5/12/2026','10:30:00','DC2-05-23-2',2,'','Z02DO261202210','4WJ','3ฒก459','5/12/2026 11:34','กรุงเทพมหานคร','TDM','นันท์ สุขเจริญ','D+0','099-998-3081','6/12/2026 21:00','5/12/2026 14:57','5/12/2026 14:57','5/12/2026 15:42','5/12/2026 15:42','5/12/2026 12:25','5/12/2026 12:25',''],
+        ['DC2','','','5/12/2026','','DC2-05-24-0',4,'','Z02DO261202182','6W','721828','5/12/2026 9:36','สมุทรปราการ','TDM','เพิ่มศักดิ์ แก่นบุญ','D+0','095-862-0656','6/12/2026 21:00','5/12/2026 12:00','5/12/2026 12:40','5/12/2026 11:06','5/12/2026 11:46','5/12/2026 11:06','5/12/2026 11:46','5/12/2026 8:02'],
+        ['479','ลาดกระบัง14/1',1,'5/12/2026','9:36:00','DC2-05-24-1',4,'','Z02DO261202182','6W','721828','','สมุทรปราการ','TDM','เพิ่มศักดิ์ แก่นบุญ','D+0','095-862-0656','6/12/2026 21:00','5/12/2026 12:54','5/12/2026 13:24','5/12/2026 12:00','5/12/2026 12:30','5/12/2026 12:00','5/12/2026 12:31','5/12/2026 11:24'],
+        ['2550','หน้าโรงพยาบาลสิรินธร',2,'5/12/2026','9:36:00','DC2-05-24-2',4,'','Z02DO261202182','6W','721828','','สมุทรปราการ','TDM','เพิ่มศักดิ์ แก่นบุญ','D+0','095-862-0656','6/12/2026 21:00','#VALUE!','#VALUE!','No data','No data','No data','No data',''],
+        ['1681','แยกประเวศ',3,'5/12/2026','9:36:00','DC2-05-24-3',4,'','Z02DO261202182','6W','721828','','สมุทรปราการ','TDM','เพิ่มศักดิ์ แก่นบุญ','D+0','095-862-0656','6/12/2026 21:00','#VALUE!','#VALUE!','No data','No data','No data','No data',''],
+        ['1055','พัฒนาชนบท3',4,'5/12/2026','9:36:00','DC2-05-24-4',4,'','Z02DO261202182','6W','721828','','สมุทรปราการ','TDM','เพิ่มศักดิ์ แก่นบุญ','D+0','095-862-0656','6/12/2026 21:00','#VALUE!','#VALUE!','No data','No data','No data','No data',''],
+        ['DC2','','','5/12/2026','','DC2-05-25-0',2,'','Z02DO261202183','6W','721786','5/12/2026 10:12','สมุทรปราการ','TDM','ศักดิ์ติยา สุโพธิ์ชัย','D+0','062-106-7124','6/12/2026 21:00','5/12/2026 12:06','5/12/2026 13:18','5/12/2026 11:48','5/12/2026 13:00','5/12/2026 11:48','5/12/2026 13:00','5/12/2026 9:00'],
+        ['387','บางหัวเสือ',1,'5/12/2026','10:12:00','DC2-05-25-1',2,'','Z02DO261202183','6W','721786','','สมุทรปราการ','TDM','ศักดิ์ติยา สุโพธิ์ชัย','D+0','062-106-7124','6/12/2026 21:00','5/12/2026 13:48','5/12/2026 15:09','5/12/2026 13:30','5/12/2026 14:51','5/12/2026 13:30','5/12/2026 14:51','5/12/2026 11:25']
+      ];
+
+      function hhmmFromRaw(v) {
+        const s = String(v == null ? '' : v).trim();
+        if (!s || s === '#VALUE!' || s.toLowerCase() === 'no data') return '';
+        const m = s.match(/(\d{1,2}):(\d{2})/);
+        return m ? (String(parseInt(m[1], 10)).padStart(2, '0') + ':' + m[2]) : '';
+      }
+
+      const rowsByLdt = {};
+      const ldtOrder = [];
+      RAW_25_COLS.forEach(function (r) {
+        const ldt = String(r[8] || '').trim();
+        if (!ldt) return;
+        if (!rowsByLdt[ldt]) {
+          rowsByLdt[ldt] = [];
+          ldtOrder.push(ldt);
+        }
+        rowsByLdt[ldt].push(r);
+      });
+
+      const loads = [];
+      ldtOrder.forEach(function (ldt, idx) {
+        const group = rowsByLdt[ldt];
+        let pickupDate = '2026-12-05';
+        let dcRow = null;
+        const storeRows = [];
+
+        group.forEach(function (r) {
+          const sc = String(r[0] || '').trim();
+          const dt = String(r[3] || '').trim();
+          if (dt) {
+            const dm = dt.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+            if (dm) pickupDate = dm[3] + '-' + String(dm[2]).padStart(2, '0') + '-' + String(dm[1]).padStart(2, '0');
+          }
+          if (sc.toUpperCase().indexOf('DC') === 0) dcRow = r;
+          else storeRows.push(r);
+        });
+
+        const base = storeRows[0] || dcRow;
+        const rawLoadStop = String(base[5] || '').trim();
+        const newLoad = rawLoadStop.replace(/-\d+$/, '') || ldt;
+        let tel = String(base[16] || '').trim();
+        if (/^\d{9}$/.test(tel)) tel = '0' + tel;
+
+        const truckType = String(base[9] || '4WJ').trim();
+        const slaDeadlineRaw = String(base[17] || '').trim();
+        const dcEpod = dcRow ? hhmmFromRaw(dcRow[11]) : '';
+        const dcCheckIn = dcRow ? hhmmFromRaw(dcRow[24]) : '';
+        const stops = [];
+
+        for (let i = 0; i < storeRows.length; i++) {
+          const sr = storeRows[i];
+          const prevRow = (i === 0) ? dcRow : storeRows[i - 1];
+          const planRaw     = prevRow ? String(prevRow[18] || '').trim() : '';
+          const depRaw      = prevRow ? String(prevRow[19] || '').trim() : '';
+          const actDcRaw    = prevRow ? String(prevRow[20] || '').trim() : '';
+          const depActDcRaw = prevRow ? String(prevRow[21] || '').trim() : '';
+          const baoRaw      = prevRow ? String(prevRow[22] || '').trim() : '';
+          const depBaoRaw   = prevRow ? String(prevRow[23] || '').trim() : '';
+
+          const planArr     = hhmmFromRaw(planRaw);
+          const planDep     = hhmmFromRaw(depRaw);
+          const actDcArr    = hhmmFromRaw(actDcRaw);
+          const actDcDep    = hhmmFromRaw(depActDcRaw);
+          const baoArr      = hhmmFromRaw(baoRaw);
+          const baoDep      = hhmmFromRaw(depBaoRaw);
+          const ciTime      = hhmmFromRaw(sr[24]);
+          const epTime      = hhmmFromRaw(sr[11]);
+
+          const arriveLiveFull = baoArr ? baoRaw : (actDcArr ? actDcRaw : (planArr ? planRaw : ''));
+          const arriveLive = baoArr || actDcArr || planArr;
+          const departLive = baoDep || actDcDep || planDep;
+
+          const pArrM = parseMin(planArr);
+          const pDepM = parseMin(planDep);
+          const unloadMin = (pArrM !== null && pDepM !== null && pDepM > pArrM) ? (pDepM - pArrM) : 60;
+
+          stops.push({
+            code: String(sr[0] || '').trim(),
+            name: String(sr[1] || '').trim(),
+            unloadMin: unloadMin,
+            unloadTimeStr: fmtDurHMM(unloadMin),
+            unloadFromSheet: (pArrM !== null && pDepM !== null && pDepM > pArrM),
+            planTime: planArr,
+            departPlanTime: planDep,
+            actualDcArrive: actDcArr,
+            actualDcDepart: actDcDep,
+            baomoveArrive: baoArr,
+            baomoveDepart: baoDep,
+            arriveLive: arriveLive,
+            departLive: departLive,
+            arriveLiveFull: arriveLiveFull,
+            checkIn: ciTime,
+            closePod: epTime
+          });
+        }
+
+        const totalStops = stops.length;
+        const closedStops = stops.filter(function (s) { return !!s.closePod; }).length;
+        const lastStop = totalStops > 0 ? stops[totalStops - 1] : null;
+        const lastEtaFull = lastStop ? (lastStop.arriveLiveFull || lastStop.arriveLive || lastStop.checkIn || '') : '';
+        const slaEval = computeSlaAlert(truckType, totalStops, closedStops, lastEtaFull, slaDeadlineRaw);
+
+        loads.push({
+          origIdx: idx + 1,
+          recKey: pickupDate + '|' + ldt,
+          pickupDate: pickupDate,
+          newLoad: newLoad,
+          ldt: ldt,
+          slaType: String(base[15] || 'D+0').trim(),
+          slaDeadlineRaw: slaDeadlineRaw,
+          plate: String(base[10] || '').trim(),
+          truckType: truckType,
+          subcon: String(base[13] || '-').trim(),
+          tel: tel,
+          driver: String(base[14] || '-').trim(),
+          province: String(base[12] || '-').trim(),
+          slaAlert1: slaEval.status,
+          slaAlertDetail: slaEval.detail,
+          slaAlertReason: slaEval.reason,
+          slaBufferMin: slaEval.bufferMin,
+          dcCode: dcRow ? String(dcRow[0] || 'DC2').trim() : 'DC2',
+          dcPlanFinish: dcCheckIn || dcEpod,
+          dcActualFinish: dcEpod,
+          dcEpod: dcEpod,
+          notClosedDc: !dcEpod,
+          totalStops: totalStops,
+          closedStops: closedStops,
+          remainingStops: Math.max(0, totalStops - closedStops),
+          stops: stops,
+          stopLogs: {}
+        });
+      });
+
+      const savedLogs = loadDummyLogs();
+      loads.forEach(function (l) {
+        const prefix = l.recKey + '|';
+        Object.keys(savedLogs).forEach(function (k) {
+          if (k.indexOf(prefix) === 0) {
+            l.stopLogs[k.slice(prefix.length)] = savedLogs[k];
+          }
+        });
+      });
+
+      return {
+        success: true,
+        sheetName: 'Sheet1 (ดัมมี่ 25 ทริป)',
+        serverDate: '05/12/2026',
+        serverDateISO: '2026-12-05',
+        serverTime: '12:15',
+        overdueRedGraceMin: 30,
+        etaOverdueAlertMin: 60,
+        loads: loads
+      };
+    }
+
+    function getDefaultDummyLogs() {
+      return {
+        '2026-12-05|Z02DO261202210|1700': {
+          checked: true,
+          status: 'Pass',
+          rootCause: '',
+          isPostponed: false,
+          remark: 'ถึงสาขา 11:55 เร็วกว่าแพลน 1:22 ชม. กำลังลงสินค้า',
+          checkingTime: '05/12/2026 12:00'
+        }
+      };
+    }
+
+    function loadDummyLogs() {
+      try {
+        const raw = localStorage.getItem(DUMMY_LOG_STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      const def = getDefaultDummyLogs();
+      saveDummyLogs(def);
+      return def;
+    }
+
+    function saveDummyLogs(obj) {
+      try {
+        localStorage.setItem(DUMMY_LOG_STORAGE_KEY, JSON.stringify(obj));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    let IS_DUMMY_MODE = false;
+    let CONNECTION_MODE = 'DUMMY'; // 'API' (GitHub Pages) | 'GAS' (Apps Script) | 'DUMMY'
+    let SERVER_DATA = {
+      sheetName: '',
+      serverDate: '',
+      serverDateISO: '',
+      serverTime: '12:15',
+      overdueRedGraceMin: 30,
+      etaOverdueAlertMin: 60,
+      loads: []
+    };
+
+    let evalCache = [];
+    let evalByKey = {};
+    let kpiFilter = 'ALL';
+    let slaTypeFilter = 'ALL';
+    let dcSortMode = 'asc';
+    let autoRefreshTimer = null;
+
+    let detailRecKey = null;
+    let openNoteStopCode = null;
+    let noteStatusDraft = 'Pass';
+
+    // =========================================================================
+    // HELPERS
+    // =========================================================================
+    function parseMin(str) {
+      if (!str) return null;
+      const m = String(str).trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return null;
+      const h = parseInt(m[1], 10);
+      const mi = parseInt(m[2], 10);
+      return (isNaN(h) || isNaN(mi) || h > 23 || mi > 59) ? null : h * 60 + mi;
+    }
+
+    function parseDateTimeEpochMin(val) {
+      const s = String(val == null ? '' : val).trim();
+      if (!s || s === '0' || s === '-' || s === '#VALUE!' || s.toLowerCase() === 'no data') return null;
+
+      const dm = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/);
+      if (dm) {
+        return Math.floor(Date.UTC(parseInt(dm[3], 10), parseInt(dm[2], 10) - 1, parseInt(dm[1], 10), parseInt(dm[4], 10), parseInt(dm[5], 10)) / 60000);
+      }
+
+      const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[T\s]+(\d{1,2}):(\d{2})/);
+      if (iso) {
+        return Math.floor(Date.UTC(parseInt(iso[1], 10), parseInt(iso[2], 10) - 1, parseInt(iso[3], 10), parseInt(iso[4], 10), parseInt(iso[5], 10)) / 60000);
+      }
+      return null;
+    }
+
+    function computeSlaAlert(truckType, totalStops, closedStops, lastEtaStr, deadlineStr) {
+      const pct = totalStops > 0 ? Math.round((closedStops / totalStops) * 100) : 0;
+
+      if (totalStops >= 1 && closedStops >= totalStops) {
+        return {
+          status: 'OK',
+          detail: 'OK — ส่งครบแล้ว',
+          reason: 'ส่งครบ ' + closedStops + '/' + totalStops + ' จุดส่งแล้ว (เงื่อนไขนี้มาก่อนทุกข้อ)',
+          bufferMin: null
+        };
+      }
+
+      const dlClean = String(deadlineStr == null ? '' : deadlineStr).trim();
+      const etaClean = String(lastEtaStr == null ? '' : lastEtaStr).trim();
+      const dlEpoch = parseDateTimeEpochMin(dlClean);
+      const etaEpoch = parseDateTimeEpochMin(etaClean);
+
+      if (dlClean === '0' || dlEpoch === null || dlEpoch === 0 || etaEpoch === null || etaEpoch === 0) {
+        return {
+          status: 'No data',
+          detail: 'No data',
+          reason: 'งานยังส่งไม่ครบ (' + closedStops + '/' + totalStops + ') และไม่มี ETA สาขาสุดท้ายหรือค่า Deadline (คอลัมน์ R) เป็น 0',
+          bufferMin: null
+        };
+      }
+
+      const bufferMin = dlEpoch - etaEpoch;
+
+      if (bufferMin <= 30) {
+        return {
+          status: 'Danger',
+          detail: 'Danger',
+          reason: bufferMin < 0
+            ? ('ETA สาขาสุดท้าย (' + etaClean + ') เกิน SLA (' + dlClean + ') ไป ' + Math.abs(bufferMin) + ' นาที')
+            : ('เหลือเวลาถึงเส้นตาย (' + dlClean + ') เพียง ' + bufferMin + ' นาที (≤ 30 นาที)'),
+          bufferMin: bufferMin
+        };
+      }
+
+      const tt = String(truckType || '').trim().toUpperCase();
+      const isSmallOrMedium = (tt === '6W' || tt === '4WJ' || tt === '4W' || tt === '4WCR');
+      if (isSmallOrMedium) {
+        if (bufferMin > 30 && bufferMin <= 120) {
+          return {
+            status: 'Focus',
+            detail: 'Focus — รถ ' + tt,
+            reason: 'รถ ' + tt + ' เหลือเวลาถึงเส้นตาย ' + bufferMin + ' นาที (ช่วง >30 ถึง 120 นาที · ไม่ดู % ส่งสำเร็จ)',
+            bufferMin: bufferMin
+          };
+        }
+      } else {
+        if (bufferMin > 30 && bufferMin <= 90) {
+          return {
+            status: 'Focus',
+            detail: 'Focus — รถ ' + (tt || 'อื่นๆ'),
+            reason: 'รถ ' + (tt || 'อื่นๆ') + ' เหลือเวลาถึงเส้นตาย ' + bufferMin + ' นาที (ช่วง >30 ถึง 90 นาที)',
+            bufferMin: bufferMin
+          };
+        }
+        if (bufferMin > 90 && bufferMin <= 120 && pct < 60) {
+          return {
+            status: 'Focus',
+            detail: 'Focus — รถ ' + (tt || 'อื่นๆ'),
+            reason: 'รถ ' + (tt || 'อื่นๆ') + ' เหลือเวลา ' + bufferMin + ' นาที (ช่วง >90–120 นาที) และส่งสำเร็จ ' + pct + '% (< 60%)',
+            bufferMin: bufferMin
+          };
+        }
+      }
+
+      return {
+        status: 'OK',
+        detail: 'OK — เวลายังพอ',
+        reason: 'เวลายังพอ เหลือเวลาถึงเส้นตาย ' + bufferMin + ' นาที (ส่งสำเร็จ ' + pct + '%)',
+        bufferMin: bufferMin
+      };
+    }
+
+    function fmtMin(mins) {
+      if (mins === null || mins === undefined || isNaN(mins)) return '-';
+      let x = Math.round(mins) % 1440;
+      if (x < 0) x += 1440;
+      return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
+    }
+
+    function fmtDurHMM(mins) {
+      const v = Math.max(0, Math.round(mins || 0));
+      return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0');
+    }
+
+    function fmtThaiDur(mins) {
+      if (mins === null || mins === undefined || isNaN(mins)) return '-';
+      const v = Math.max(0, Math.round(mins));
+      const h = Math.floor(v / 60);
+      const m = v % 60;
+      if (h > 0 && m > 0) return h + ' ชั่วโมง ' + m + ' นาที';
+      if (h > 0) return h + ' ชั่วโมง';
+      return m + ' นาที';
+    }
+
+    function diffMinWrapped(startM, endM) {
+      if (startM === null || endM === null) return null;
+      let d = endM - startM;
+      if (d < -720) d += 1440;
+      if (d > 720) d -= 1440;
+      return d;
+    }
+
+    function fmtThaiDate(iso) {
+      if (!iso || iso.indexOf('-') === -1) return iso || '-';
+      const p = iso.split('-');
+      return p[2] + '/' + p[1] + '/' + p[0];
+    }
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function setLoading(isOn) {
+      document.getElementById('loadingBar').style.display = isOn ? 'inline-flex' : 'none';
+      document.getElementById('btnRefresh').disabled = isOn;
+    }
+
+    // =========================================================================
+    // DATA LAYER: GITHUB PAGES (FETCH API) / APPS SCRIPT / DUMMY MODE
+    // =========================================================================
+    function applyConnectionUI(mode) {
+      CONNECTION_MODE = mode;
+      IS_DUMMY_MODE = (mode === 'DUMMY');
+      const badge = document.getElementById('modeBadge');
+      const dummyClock = document.getElementById('dummyClockBox');
+      const resetBtn = document.getElementById('btnResetDummy');
+      const autoRef = document.getElementById('autoRefreshWrap');
+
+      if (mode === 'API') {
+        badge.style.display = 'inline-block';
+        badge.className = 'mode-badge-live';
+        badge.textContent = 'Google Sheet API';
+        dummyClock.style.display = 'none';
+        resetBtn.style.display = 'none';
+        autoRef.style.display = 'inline-flex';
+      } else if (mode === 'GAS') {
+        badge.style.display = 'none';
+        dummyClock.style.display = 'none';
+        resetBtn.style.display = 'none';
+        autoRef.style.display = 'inline-flex';
+      } else {
+        badge.style.display = 'inline-block';
+        badge.className = 'mode-badge-dummy';
+        badge.textContent = 'โหมดดัมมี่ (คลิกใส่ API)';
+        dummyClock.style.display = 'inline-flex';
+        resetBtn.style.display = 'inline-flex';
+        autoRef.style.display = 'none';
+      }
+    }
+
+    function fetchFromSheet(silent) {
+      const apiUrl = getActiveApiUrl();
+      const hasGas = (typeof google !== 'undefined' && google.script && google.script.run);
+
+      // 1) โหมด GitHub Pages -> ดึง JSON จาก Google Apps Script Web App URL
+      if (apiUrl) {
+        applyConnectionUI('API');
+        if (!silent) setLoading(true);
+        const sep = apiUrl.indexOf('?') === -1 ? '?' : '&';
+        fetch(apiUrl + sep + 'api=1&t=' + Date.now(), { method: 'GET' })
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+          .then(function (res) {
+            setLoading(false);
+            if (!res || !res.success) {
+              showToast((res && res.error) || 'โหลดข้อมูลจาก Google Sheet ไม่สำเร็จ', 'error');
+              return;
+            }
+            SERVER_DATA = res;
+            document.getElementById('stampBadge').textContent = (res.serverDate || '') + ' ' + (res.serverTime || '');
+            populateDropdowns();
+            renderAll();
+            if (!silent) showToast('ซิงก์ข้อมูลจาก Google Sheet (' + (res.loads || []).length + ' โหลด) เรียบร้อย');
+          })
+          .catch(function (err) {
+            setLoading(false);
+            showToast('เชื่อมต่อ Google Sheet ไม่สำเร็จ: ' + (err && err.message ? err.message : err), 'error');
+          });
+        return;
+      }
+
+      // 2) โหมดเปิดตรงใน Google Apps Script
+      if (hasGas) {
+        applyConnectionUI('GAS');
+        if (!silent) setLoading(true);
+        google.script.run
+          .withSuccessHandler(function (res) {
+            setLoading(false);
+            if (!res || !res.success) {
+              showToast((res && res.error) || 'โหลดข้อมูลไม่สำเร็จ', 'error');
+              return;
+            }
+            SERVER_DATA = res;
+            document.getElementById('stampBadge').textContent = (res.serverDate || '') + ' ' + (res.serverTime || '');
+            populateDropdowns();
+            renderAll();
+            if (!silent) showToast('ซิงก์ข้อมูล ' + (res.loads || []).length + ' โหลดเรียบร้อย');
+          })
+          .withFailureHandler(function (err) {
+            setLoading(false);
+            showToast('เกิดข้อผิดพลาด: ' + (err && err.message ? err.message : err), 'error');
+          })
+          .getControlTowerData();
+        return;
+      }
+
+      // 3) โหมดดัมมี่ (ยังไม่ได้ใส่ APPS_SCRIPT_API_URL)
+      applyConnectionUI('DUMMY');
+      const keepTime = SERVER_DATA.serverTime || '12:15';
+      SERVER_DATA = buildDummyPayload();
+      SERVER_DATA.overdueRedGraceMin = 30;
+      if (silent) SERVER_DATA.serverTime = keepTime;
+      document.getElementById('stampBadge').textContent = SERVER_DATA.serverDate + ' ' + SERVER_DATA.serverTime;
+      populateDropdowns();
+      renderAll();
+      if (!silent) showToast('โหมดดัมมี่ 25 ทริป (ใส่ Web App URL เพื่อเชื่อม Google Sheet จริง)');
+    }
+
+    function shiftDummyClock(delta) {
+      if (!IS_DUMMY_MODE) return;
+      const cur = parseMin(SERVER_DATA.serverTime) || 735;
+      const nxt = Math.max(360, Math.min(1380, cur + delta));
+      SERVER_DATA.serverTime = fmtMin(nxt);
+      document.getElementById('stampBadge').textContent = SERVER_DATA.serverDate + ' ' + SERVER_DATA.serverTime;
+      renderAll();
+    }
+
+    function setDummyClock(hhmm) {
+      if (!IS_DUMMY_MODE) return;
+      SERVER_DATA.serverTime = hhmm;
+      document.getElementById('stampBadge').textContent = SERVER_DATA.serverDate + ' ' + SERVER_DATA.serverTime;
+      renderAll();
+    }
+
+    function resetDummyData() {
+      const def = getDefaultDummyLogs();
+      saveDummyLogs(def);
+      SERVER_DATA = buildDummyPayload();
+      document.getElementById('stampBadge').textContent = SERVER_DATA.serverDate + ' ' + SERVER_DATA.serverTime;
+      populateDropdowns();
+      renderAll();
+      showToast('คืนค่าข้อมูลดัมมี่และ Daily_Log เริ่มต้นเรียบร้อยแล้ว', 'warn');
+    }
+
+    function toggleAutoRefresh() {
+      const on = document.getElementById('cbAutoRefresh').checked;
+      if (autoRefreshTimer) {
+        clearInterval(autoRefreshTimer);
+        autoRefreshTimer = null;
+      }
+      if (on) {
+        autoRefreshTimer = setInterval(function () {
+          fetchFromSheet(true);
+        }, 120000);
+        showToast('เปิดออโต้รีเฟรชทุก 2 นาทีแล้ว');
+      } else {
+        showToast('ปิดออโต้รีเฟรชแล้ว', 'warn');
+      }
+    }
+
+    // =========================================================================
+    // 1-CLICK EXPORT EXCEL (UTF-8 BOM CSV)
+    // =========================================================================
+    function exportToExcel() {
+      const list = getFilteredList();
+      if (!list.length) {
+        showToast('ไม่มีข้อมูลสำหรับ Export', 'warn');
+        return;
+      }
+
+      const headers = [
+        'วันที่เข้ารับงาน', 'LDT', 'New Load', 'SLA', 'SLA Target (Col R)', 'ทะเบียน', 'ประเภท', 'บริษัท',
+        'พขร.', 'เบอร์โทร', 'จังหวัดส่ง', 'สถานะปิดงาน', 'SLA Alert', 'เหตุผล SLA Alert', 'Alert หน้างาน',
+        'จำนวนสาขาที่เช็คแล้ว', 'จำนวนสาขาเลื่อนส่ง', 'สรุป Remark รายสาขา', 'DC2'
+      ];
+      for (let i = 1; i <= 18; i++) headers.push('สาขา ' + i);
+
+      const csvCell = function (v) {
+        return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      };
+
+      const rows = [headers.map(csvCell).join(',')];
+      list.forEach(function (e) {
+        const l = e.load;
+        const line = [
+          fmtThaiDate(l.pickupDate), l.ldt || '-', l.newLoad || '', l.slaType || '', l.slaDeadlineRaw || '',
+          l.plate || '', l.truckType || '', l.subcon || '', l.driver || '', l.tel || '',
+          l.province || '', e.closedCount + '/' + e.totalStops, e.slaAlertDetail, e.slaAlertReason,
+          e.fieldAlerts.join(' | '), e.loggedStopCount + '/' + e.totalStops,
+          e.postponedStopCount, e.combinedRemarks, l.notClosedDc ? 'ไม่ปิด' : (l.dcEpod || '')
+        ];
+        for (let i = 0; i < 18; i++) {
+          const st = e.stops[i];
+          line.push(st ? (st.displayTime || '') : '');
+        }
+        rows.push(line.map(csvCell).join(','));
+      });
+
+      const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'DC2_Control_Tower_' + (SERVER_DATA.serverDateISO || 'export').replace(/-/g, '') + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('ส่งออกไฟล์ Excel (' + list.length + ' โหลด) เรียบร้อยแล้ว');
+    }
+
+    function populateDropdowns() {
+      const loads = SERVER_DATA.loads || [];
+      const pSel = document.getElementById('pickupDateFilter');
+      const curP = pSel.value || 'ALL';
+      const pCounts = {};
+      loads.forEach(function (l) {
+        const d = l.pickupDate || '-';
+        pCounts[d] = (pCounts[d] || 0) + 1;
+      });
+      const dates = Object.keys(pCounts).sort();
+      pSel.innerHTML = '<option value="ALL">วันที่เข้ารับงาน: ทั้งหมด (' + loads.length + ')</option>'
+        + dates.map(function (d) {
+          return '<option value="' + esc(d) + '">วันที่เข้ารับงาน: ' + esc(fmtThaiDate(d)) + ' (' + pCounts[d] + ')</option>';
+        }).join('');
+      if (dates.indexOf(curP) !== -1) pSel.value = curP;
+
+      const tSel = document.getElementById('truckTypeFilter');
+      const curT = tSel.value || 'ALL';
+      const typeSet = {};
+      loads.forEach(function (l) { if (l.truckType && l.truckType !== '-') typeSet[l.truckType] = true; });
+      const types = Object.keys(typeSet).sort();
+      tSel.innerHTML = '<option value="ALL">ประเภทรถ: ทั้งหมด</option>'
+        + types.map(function (t) { return '<option value="' + esc(t) + '">' + esc(t) + '</option>'; }).join('');
+      if (types.indexOf(curT) !== -1) tSel.value = curT;
+    }
+
+    // =========================================================================
+    // EVALUATION ENGINE (S -> U -> W + T - S + SLA Alert vs Col R)
+    // =========================================================================
+    function evaluateLoad(load) {
+      const nowMin   = parseMin(SERVER_DATA.serverTime) !== null ? parseMin(SERVER_DATA.serverTime) : 735;
+      const redGrace = SERVER_DATA.overdueRedGraceMin || 30;
+      const etaLim   = SERVER_DATA.etaOverdueAlertMin || 60;
+      const stopLogs = load.stopLogs || {};
+
+      const isFutureDelivery = (load.slaType === 'D+1' && SERVER_DATA.serverDateISO && load.pickupDate === SERVER_DATA.serverDateISO);
+      const dayOffset = isFutureDelivery ? 1440 : 0;
+
+      const dcFinishPlanMin = parseMin(load.dcPlanFinish);
+      const dcDepartMin     = parseMin(load.dcActualFinish || load.dcEpod);
+      const dcDelayMin      = diffMinWrapped(dcFinishPlanMin, dcDepartMin);
+
+      const rawStops = load.stops || [];
+      let closedCount = 0;
+      let hasStuck = false;
+      let hasSkippedUnclosed = false;
+      let hasEtaOverdue60 = false;
+      let maxOverdue = 0;
+      let maxEtaLate = 0;
+      let loggedStopCount = 0;
+      let postponedStopCount = 0;
+      const remarkSnippets = [];
+      const stops = [];
+
+      let prevPlanDepartMin = dcFinishPlanMin;
+      let prevActualDepartMin = dcDepartMin;
+
+      for (let i = 0; i < rawStops.length; i++) {
+        const s = rawStops[i];
+        const planArrMin  = parseMin(s.planTime);
+        const planDepMin  = parseMin(s.departPlanTime);
+        const actDcArrMin = parseMin(s.actualDcArrive);
+        const baoArrMin   = parseMin(s.baomoveArrive);
+        const ciMin       = parseMin(s.checkIn);
+        const clMin       = parseMin(s.closePod);
+
+        const bestEtaStr    = s.baomoveArrive || s.actualDcArrive || s.planTime || s.arriveLive || '';
+        const bestDepartStr = s.baomoveDepart || s.actualDcDepart || s.departPlanTime || s.departLive || '';
+        const bestEtaMin    = baoArrMin !== null ? baoArrMin : (actDcArrMin !== null ? actDcArrMin : (planArrMin !== null ? planArrMin : parseMin(s.arriveLive)));
+
+        let stdUnloadMin = null;
+        if (planArrMin !== null && planDepMin !== null) {
+          const d = diffMinWrapped(planArrMin, planDepMin);
+          if (d !== null && d > 0) stdUnloadMin = d;
+        }
+        const effectiveUnloadMin = stdUnloadMin !== null
+          ? stdUnloadMin
+          : ((typeof s.unloadMin === 'number' && s.unloadMin > 0) ? s.unloadMin : 60);
+
+        const arrivalVarianceMin = (ciMin !== null && planArrMin !== null)
+          ? diffMinWrapped(planArrMin, ciMin)
+          : null;
+
+        let legVarianceMin = null;
+        if (ciMin !== null && planArrMin !== null && prevActualDepartMin !== null && prevPlanDepartMin !== null) {
+          const actualDrive = diffMinWrapped(prevActualDepartMin, ciMin);
+          const planDrive   = diffMinWrapped(prevPlanDepartMin, planArrMin);
+          if (actualDrive !== null && planDrive !== null) {
+            legVarianceMin = actualDrive - planDrive;
+          }
+        }
+
+        let laterArrivedStop = null;
+        if (clMin === null) {
+          for (let j = i + 1; j < rawStops.length; j++) {
+            if (rawStops[j].checkIn || rawStops[j].closePod) {
+              laterArrivedStop = {
+                stopNo: j + 1,
+                code: rawStops[j].code,
+                name: rawStops[j].name,
+                time: rawStops[j].checkIn || rawStops[j].closePod
+              };
+              break;
+            }
+          }
+        }
+
+        let effCiMin = ciMin;
+        if (ciMin !== null && load.slaType === 'D+1' && ciMin >= 1200 && nowMin < 1080) {
+          effCiMin = 360;
+        }
+
+        let state = 'UPCOMING';
+        let displayTime = bestEtaStr || '-';
+        let dwellMin = null;
+        let unloadVarianceMin = null;
+        let redThresholdMin = null;
+        let overdueMin = 0;
+        let etaLateMin = 0;
+        let sla21OverMin = null;
+
+        if (clMin !== null) {
+          state = 'DONE';
+          closedCount++;
+          displayTime = s.closePod;
+          if (effCiMin !== null) {
+            const d = diffMinWrapped(effCiMin, clMin);
+            dwellMin = d !== null ? Math.max(0, d) : null;
+            if (dwellMin !== null && stdUnloadMin !== null) {
+              unloadVarianceMin = dwellMin - stdUnloadMin;
+            }
+          }
+          if (clMin > 21 * 60 && clMin < 23 * 60 + 59) {
+            sla21OverMin = clMin - 21 * 60;
+          }
+        } else if (ciMin !== null) {
+          const d = diffMinWrapped(effCiMin, nowMin);
+          dwellMin = d !== null ? Math.max(0, d) : 0;
+          const deadlineMin = effCiMin + effectiveUnloadMin;
+          redThresholdMin = deadlineMin + redGrace;
+          displayTime = s.checkIn;
+
+          const isOverstay = nowMin > redThresholdMin;
+          if (isOverstay) {
+            overdueMin = nowMin - deadlineMin;
+            hasStuck = true;
+            if (overdueMin > maxOverdue) maxOverdue = overdueMin;
+          }
+
+          if (laterArrivedStop) {
+            hasSkippedUnclosed = true;
+            state = 'SKIPPED_UNCLOSED';
+          } else if (isOverstay) {
+            state = 'STUCK';
+          } else {
+            state = 'UNLOAD';
+          }
+        } else {
+          if (laterArrivedStop) {
+            hasSkippedUnclosed = true;
+            state = 'SKIPPED_UNCLOSED';
+            displayTime = bestEtaStr || '-';
+          } else if (bestEtaMin === null) {
+            state = 'NODATA';
+            displayTime = 'No data';
+          } else {
+            displayTime = bestEtaStr || '-';
+            etaLateMin = nowMin - (bestEtaMin + dayOffset);
+            if (etaLateMin > etaLim) {
+              hasEtaOverdue60 = true;
+              if (etaLateMin > maxEtaLate) maxEtaLate = etaLateMin;
+              state = 'ETA_OVERDUE';
+            } else {
+              state = 'UPCOMING';
+            }
+          }
+        }
+
+        prevPlanDepartMin   = planDepMin !== null ? planDepMin : planArrMin;
+        prevActualDepartMin = clMin !== null ? clMin : ciMin;
+
+        const stLog = stopLogs[s.code] || null;
+        if (stLog && stLog.checked) {
+          loggedStopCount++;
+          if (stLog.isPostponed) postponedStopCount++;
+          if (stLog.remark) remarkSnippets.push('#' + s.code + ': ' + stLog.remark);
+        }
+
+        stops.push({
+          stopNo: i + 1,
+          code: s.code,
+          name: s.name,
+          planTime: s.planTime || '',
+          departPlanTime: s.departPlanTime || '',
+          actualDcArrive: s.actualDcArrive || '',
+          actualDcDepart: s.actualDcDepart || '',
+          baomoveArrive: s.baomoveArrive || '',
+          baomoveDepart: s.baomoveDepart || '',
+          bestEtaStr: bestEtaStr,
+          bestDepartStr: bestDepartStr,
+          stdUnloadMin: stdUnloadMin,
+          effectiveUnloadMin: effectiveUnloadMin,
+          arriveLive: bestEtaStr,
+          departLive: bestDepartStr,
+          checkIn: s.checkIn || '',
+          closePod: s.closePod || '',
+          arrivalVarianceMin: arrivalVarianceMin,
+          legVarianceMin: legVarianceMin,
+          dwellMin: dwellMin,
+          unloadVarianceMin: unloadVarianceMin,
+          redThresholdMin: redThresholdMin,
+          overdueMin: overdueMin,
+          etaLateMin: etaLateMin,
+          sla21OverMin: sla21OverMin,
+          laterArrivedStop: laterArrivedStop,
+          state: state,
+          displayTime: displayTime,
+          log: stLog
+        });
+      }
+
+      const totalStops = stops.length;
+      const remainingStops = Math.max(0, totalStops - closedCount);
+      const isComplete = totalStops > 0 && remainingStops === 0;
+
+      const lastRawStop = totalStops > 0 ? rawStops[totalStops - 1] : null;
+      const lastEtaFull = lastRawStop ? (lastRawStop.arriveLiveFull || lastRawStop.arriveLive || lastRawStop.checkIn || '') : '';
+      const slaEval = (load.slaDeadlineRaw !== undefined)
+        ? computeSlaAlert(load.truckType, totalStops, closedCount, lastEtaFull, load.slaDeadlineRaw)
+        : { status: load.slaAlert1 || 'OK', detail: load.slaAlertDetail || load.slaAlert1 || 'OK', reason: load.slaAlertReason || '', bufferMin: load.slaBufferMin };
+
+      const lowAl = String(slaEval.status || 'OK').trim().toLowerCase();
+      let slaStatus = 'OK';
+      let slaAlertLabel = 'OK';
+      if (lowAl.indexOf('danger') !== -1) { slaStatus = 'DANGER'; slaAlertLabel = 'Danger'; }
+      else if (lowAl.indexOf('focus') !== -1) { slaStatus = 'FOCUS'; slaAlertLabel = 'Focus'; }
+      else if (lowAl.indexOf('no data') !== -1 || lowAl.indexOf('n/a') !== -1) { slaStatus = 'NODATA'; slaAlertLabel = 'No data'; }
+
+      const fieldAlerts = [];
+      if (hasStuck)           fieldAlerts.push('อยู่นานเกินไป (+' + maxOverdue + ' น.)');
+      if (hasSkippedUnclosed) fieldAlerts.push('ไม่ได้ปิดงาน (Cross)');
+      if (hasEtaOverdue60)    fieldAlerts.push('เลย ETA >1ชม. (+' + maxEtaLate + ' น.)');
+
+      let rowSeverity = 'OK';
+      if (slaStatus === 'DANGER' || hasStuck || hasSkippedUnclosed) rowSeverity = 'DANGER';
+      else if (slaStatus === 'FOCUS' || hasEtaOverdue60) rowSeverity = 'FOCUS';
+      else if (slaStatus === 'NODATA') rowSeverity = 'NODATA';
+
+      const isChecked = loggedStopCount > 0;
+      const hasActionableIssue = (slaStatus === 'DANGER' || slaStatus === 'FOCUS' || hasStuck || hasSkippedUnclosed || hasEtaOverdue60);
+      const isUncheckedProblem = hasActionableIssue && !isChecked;
+
+      return {
+        recKey: load.recKey,
+        load: load,
+        dcDelayMin: dcDelayMin,
+        stops: stops,
+        totalStops: totalStops,
+        closedCount: closedCount,
+        remainingStops: remainingStops,
+        isComplete: isComplete,
+        slaStatus: slaStatus,
+        slaAlertLabel: slaAlertLabel,
+        slaAlertDetail: slaEval.detail,
+        slaAlertReason: slaEval.reason,
+        slaBufferMin: slaEval.bufferMin,
+        hasStuck: hasStuck,
+        hasSkippedUnclosed: hasSkippedUnclosed,
+        hasEtaOverdue60: hasEtaOverdue60,
+        fieldAlerts: fieldAlerts,
+        rowSeverity: rowSeverity,
+        loggedStopCount: loggedStopCount,
+        postponedStopCount: postponedStopCount,
+        combinedRemarks: remarkSnippets.join(' | '),
+        isChecked: isChecked,
+        isUncheckedProblem: isUncheckedProblem
+      };
+    }
+
+    function getDcSortVal(e) {
+      const m = parseMin(e.load.dcEpod);
+      return (!e.load.notClosedDc && m !== null) ? m : 9999;
+    }
+
+    // =========================================================================
+    // RENDER PIPELINE (MAIN TABLE + KPI STRIP)
+    // =========================================================================
+    function renderAll() {
+      evalCache = (SERVER_DATA.loads || []).map(evaluateLoad);
+      evalByKey = {};
+      let totalLoggedStops = 0;
+      evalCache.forEach(function (e) {
+        evalByKey[e.recKey] = e;
+        totalLoggedStops += e.loggedStopCount;
+      });
+      document.getElementById('logCountBadge').textContent = totalLoggedStops;
+      renderKpiPills();
+      renderMainTable();
+      if (detailRecKey && document.getElementById('detailModal').classList.contains('open')) {
+        renderDetailModal();
+      }
+      if (document.getElementById('logSheetModal').classList.contains('open')) {
+        renderLogSheetTable();
+      }
+    }
+
+    function renderKpiPills() {
+      const c = { UNCHECKED_PROB: 0, DANGER: 0, FOCUS: 0, OK: 0, NODATA: 0 };
+      evalCache.forEach(function (e) {
+        if (e.isUncheckedProblem) c.UNCHECKED_PROB++;
+        if (e.slaStatus === 'DANGER') c.DANGER++;
+        if (e.slaStatus === 'FOCUS')  c.FOCUS++;
+        if (e.slaStatus === 'OK')     c.OK++;
+        if (e.slaStatus === 'NODATA') c.NODATA++;
+      });
+
+      const pills = [
+        { k: 'UNCHECKED_PROB', label: 'มีปัญหา·ยังไม่เช็ค', cnt: c.UNCHECKED_PROB, act: 'active-red', alertDef: true, title: 'เฉพาะ Danger/Focus, ไม่ได้ปิดงาน Cross, อยู่นานเกินไป (+30..60น.) และเลย ETA >1ชม. (ไม่รวม No data)' },
+        { sep: true },
+        { k: 'DANGER',         label: 'Danger',            cnt: c.DANGER,         act: 'active-red',    title: 'ETA เกิน SLA หรือเหลือเวลา ≤ 30 นาที' },
+        { k: 'FOCUS',          label: 'Focus',             cnt: c.FOCUS,          act: 'active-amber',  title: 'รถ 6W/4WJ/4W เหลือ >30–120น. หรือรถอื่น (10W) เหลือ >30–90น. / >90–120น. เมื่อส่งสำเร็จ <60%' },
+        { k: 'OK',             label: 'OK',                cnt: c.OK,             act: 'active-green',  title: 'ส่งครบแล้ว (มาก่อนทุกข้อ) หรือเวลายังพอ' },
+        { k: 'NODATA',         label: 'No data',           cnt: c.NODATA,         act: 'active-purple', title: 'งานยังส่งไม่ครบ และไม่มี ETA หรือค่า Deadline (คอลัมน์ R) เป็น 0' }
+      ];
+
+      document.getElementById('kpiPillsBox').innerHTML = pills.map(function (p) {
+        if (p.sep) return '<span class="pill-sep"></span>';
+        const isAct = kpiFilter === p.k;
+        let cls = 'kpi-pill';
+        if (isAct) cls += ' ' + p.act;
+        else if (p.alertDef && p.cnt > 0) cls += ' pill-alert-default';
+        return '<button class="' + cls + '" onclick="setKpiFilter(\'' + p.k + '\')" title="' + esc(p.title || p.label) + '">' + p.label + ' <span class="cnt">' + p.cnt + '</span></button>';
+      }).join('');
+    }
+
+    function getFilteredList() {
+      const q = (document.getElementById('searchBox').value || '').trim().toLowerCase();
+      const pSel = document.getElementById('pickupDateFilter').value || 'ALL';
+      const tSel = document.getElementById('truckTypeFilter').value || 'ALL';
+      const hideCk = document.getElementById('cbHideChecked').checked;
+      const hideDone = document.getElementById('cbHideComplete').checked;
+
+      const list = evalCache.filter(function (e) {
+        const l = e.load;
+        if (hideCk && e.isChecked) return false;
+        if (hideDone && e.isComplete) return false;
+        if (pSel !== 'ALL' && l.pickupDate !== pSel) return false;
+        if (slaTypeFilter !== 'ALL' && l.slaType !== slaTypeFilter) return false;
+        if (tSel !== 'ALL' && l.truckType !== tSel) return false;
+
+        if (kpiFilter === 'UNCHECKED_PROB' && !e.isUncheckedProblem) return false;
+        if (kpiFilter === 'DANGER'  && e.slaStatus !== 'DANGER') return false;
+        if (kpiFilter === 'FOCUS'   && e.slaStatus !== 'FOCUS') return false;
+        if (kpiFilter === 'OK'      && e.slaStatus !== 'OK') return false;
+        if (kpiFilter === 'NODATA'  && e.slaStatus !== 'NODATA') return false;
+
+        if (q) {
+          const hay = [l.ldt, l.newLoad, l.plate, l.truckType, l.subcon, l.driver, l.province, e.combinedRemarks, e.slaAlertDetail]
+            .concat(e.stops.map(function (st) { return st.code + ' ' + st.name; }))
+            .join(' ').toLowerCase();
+          if (hay.indexOf(q) === -1) return false;
+        }
+        return true;
+      });
+
+      list.sort(function (a, b) {
+        if (a.isComplete !== b.isComplete) return a.isComplete ? 1 : -1;
+        if (dcSortMode === 'asc') {
+          return getDcSortVal(a) - getDcSortVal(b) || a.load.origIdx - b.load.origIdx;
+        } else if (dcSortMode === 'desc') {
+          return getDcSortVal(b) - getDcSortVal(a) || a.load.origIdx - b.load.origIdx;
+        }
+        return a.load.origIdx - b.load.origIdx;
+      });
+      return list;
+    }
+
+    function renderMainTable() {
+      const filtered = getFilteredList();
+      const total = filtered.length;
+
+      let cols = '<col style="width:116px;"><col style="width:32px;"><col style="width:56px;"><col style="width:38px;"><col style="width:58px;"><col style="width:102px;"><col style="width:72px;"><col style="width:44px;"><col style="width:54px;"><col style="width:38px;"><col style="width:42px;">';
+      for (let i = 1; i <= 18; i++) cols += '<col style="width:42px;">';
+      document.getElementById('mainColgroup').innerHTML = cols;
+
+      const dcArrow = dcSortMode === 'asc' ? ' ▲' : (dcSortMode === 'desc' ? ' ▼' : '');
+      let head = '<tr>'
+        + '<th class="pin-1 ta-left">LDT</th>'
+        + '<th class="pin-2">SLA</th>'
+        + '<th class="pin-3 ta-left">ทะเบียน</th>'
+        + '<th class="pin-4">ประเภท</th>'
+        + '<th class="pin-5 ta-left">บริษัท</th>'
+        + '<th class="pin-6 ta-left">พขร.</th>'
+        + '<th class="pin-7 ta-left">จังหวัดส่ง</th>'
+        + '<th class="pin-8">สถานะ</th>'
+        + '<th class="pin-9">SLA Alert</th>'
+        + '<th class="pin-10">Remark</th>'
+        + '<th class="th-sort" onclick="toggleDcSort()">DC' + dcArrow + '</th>';
+      for (let i = 1; i <= 18; i++) head += '<th>' + i + '</th>';
+      head += '</tr>';
+      document.getElementById('mainThead').innerHTML = head;
+
+      const tbody = document.getElementById('mainTbody');
+      const emptyEl = document.getElementById('emptyState');
+      if (total === 0) {
+        tbody.innerHTML = '';
+        emptyEl.style.display = 'block';
+      } else {
+        emptyEl.style.display = 'none';
+        tbody.innerHTML = filtered.map(renderRow).join('');
+      }
+
+      document.getElementById('pageInfo').textContent = 'แสดงทั้งหมด ' + total + ' / ' + evalCache.length + ' โหลด';
+    }
+
+    function renderRow(e) {
+      const l = e.load;
+      let rowCls = 'data-row ';
+      let bCls = 'sev-b-ok';
+      let dot = '#16a34a';
+
+      if (e.rowSeverity === 'DANGER') {
+        rowCls += e.isChecked ? 'row-danger-ck' : 'row-danger-un';
+        bCls = 'sev-b-danger';
+        dot = '#dc2626';
+      } else if (e.rowSeverity === 'FOCUS') {
+        rowCls += e.isChecked ? 'row-focus-ck' : 'row-focus-un';
+        bCls = 'sev-b-focus';
+        dot = '#d97706';
+      } else if (e.rowSeverity === 'NODATA') {
+        rowCls += 'row-ok';
+        bCls = 'sev-b-ok';
+        dot = '#94a3b8';
+      } else {
+        rowCls += 'row-ok';
+      }
+
+      const slaCls = l.slaType === 'D+0' ? 'mtag-d0' : 'mtag-d1';
+      let alCls = 'sla-p-ok';
+      if (e.slaStatus === 'DANGER') alCls = 'sla-p-danger';
+      else if (e.slaStatus === 'FOCUS') alCls = 'sla-p-focus';
+      else if (e.slaStatus === 'NODATA') alCls = 'sla-p-nodata';
+
+      const hasRm = e.loggedStopCount > 0;
+      const rmTitle = hasRm
+        ? ('บันทึก Log แล้ว ' + e.loggedStopCount + ' สาขา' + (e.combinedRemarks ? ' (' + e.combinedRemarks + ')' : ''))
+        : 'กดเพื่อเปิดดูรายละเอียดและบันทึกโน้ตรายสาขา';
+
+      const dcTd = l.notClosedDc
+        ? '<td class="drop-cell" style="background:#fef3c7;color:#b45309;font-size:9px;font-weight:700;" onclick="openDetailModal(\'' + esc(e.recKey) + '\')">ไม่ปิด</td>'
+        : '<td class="drop-cell mono" style="background:#fff;color:#334155;font-size:9.5px;font-weight:600;" onclick="openDetailModal(\'' + esc(e.recKey) + '\')">' + esc(l.dcEpod) + '</td>';
+
+      let stopsHtml = '';
+      for (let i = 0; i < 18; i++) {
+        const st = e.stops[i];
+        if (!st) {
+          stopsHtml += '<td class="drop-cell dc-empty"></td>';
+          continue;
+        }
+        let cCls = 'drop-cell mono ';
+        if (st.state === 'DONE')                  cCls += 'dc-done';
+        else if (st.state === 'SKIPPED_UNCLOSED') cCls += 'dc-skip';
+        else if (st.state === 'STUCK')            cCls += 'dc-stuck';
+        else if (st.state === 'UNLOAD')           cCls += 'dc-unload';
+        else if (st.state === 'ETA_OVERDUE')      cCls += 'dc-eta60';
+        else if (st.state === 'NODATA')           cCls += 'dc-nodata';
+        else                                      cCls += 'dc-upcoming';
+
+        const fSz = st.state === 'NODATA' ? '8px' : '9.5px';
+        stopsHtml += '<td class="' + cCls + '" style="font-size:' + fSz + ';font-weight:700;"'
+          + ' onmouseenter="showDropTip(event,\'' + esc(e.recKey) + '\',' + i + ')"'
+          + ' onmousemove="moveDropTip(event)" onmouseleave="hideDropTip()"'
+          + ' onclick="openDetailModal(\'' + esc(e.recKey) + '\')">' + esc(st.displayTime) + '</td>';
+      }
+
+      return '<tr class="' + rowCls + '">'
+        + '<td class="pin-1 pin-cell ' + bCls + ' mono" style="padding:0 4px;font-size:9.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;color:#047857;" onclick="openDetailModal(\'' + esc(e.recKey) + '\')" title="คลิกเพื่อดูรายละเอียดและบันทึกโน้ตรายสาขา">' + esc(l.ldt || '-') + '</td>'
+        + '<td class="pin-2 pin-cell" style="text-align:center;padding:0 1px;"><span class="mtag ' + slaCls + ' mono">' + esc(l.slaType) + '</span></td>'
+        + '<td class="pin-3 pin-cell" style="padding:0 4px;font-size:10px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(l.plate || '-') + '</td>'
+        + '<td class="pin-4 pin-cell" style="text-align:center;padding:0 1px;"><span class="mtag mtag-type mono">' + esc(l.truckType) + '</span></td>'
+        + '<td class="pin-5 pin-cell" style="padding:0 4px;font-size:10px;color:#334155;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(l.subcon) + '">' + esc(l.subcon) + '</td>'
+        + '<td class="pin-6 pin-cell" style="padding:0 4px;font-size:10px;color:#334155;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(l.driver) + '">' + esc(l.driver) + '</td>'
+        + '<td class="pin-7 pin-cell" style="padding:0 4px;font-size:10px;color:#334155;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(l.province) + '">' + esc(l.province || '-') + '</td>'
+        + '<td class="pin-8 pin-cell" style="padding:0 2px;cursor:pointer;" onclick="openDetailModal(\'' + esc(e.recKey) + '\')"><div class="ck-cell">'
+        + '<span class="status-dot" style="background:' + dot + ';"></span>'
+        + '<span class="mono" style="font-size:10px;font-weight:700;color:' + (e.isComplete ? '#059669' : '#1e293b') + ';">' + e.closedCount + '/' + e.totalStops + '</span>'
+        + (e.isChecked ? '<span class="logged-tick" title="เช็คแล้ว ' + e.loggedStopCount + ' สาขา">✓</span>' : '')
+        + '</div></td>'
+        + '<td class="pin-9 pin-cell" style="text-align:center;padding:0 2px;" onmouseenter="showSlaTip(event,\'' + esc(e.recKey) + '\')" onmousemove="moveDropTip(event)" onmouseleave="hideDropTip()" onclick="openDetailModal(\'' + esc(e.recKey) + '\')">'
+        + '<span class="sla-alert-pill ' + alCls + '">' + esc(e.slaAlertLabel) + '</span></td>'
+        + '<td class="pin-10 pin-cell" style="text-align:center;padding:0;"><button class="rm-pencil-btn ' + (hasRm ? 'has-remark' : '') + '" onclick="openDetailModal(\'' + esc(e.recKey) + '\')" title="' + esc(rmTitle) + '">' + PENCIL_SVG + (hasRm ? '<span class="rm-pencil-dot"></span>' : '') + '</button></td>'
+        + dcTd + stopsHtml
+        + '</tr>';
+    }
+
+    // =========================================================================
+    // FLOATING TOOLTIPS (STOP & SLA ALERT)
+    // =========================================================================
+    function showDropTip(ev, recKey, idx) {
+      const e = evalByKey[recKey];
+      if (!e || !e.stops[idx]) return;
+      const st = e.stops[idx];
+      const l = e.load;
+
+      let statusLine = '<span style="color:#cbd5e1;font-weight:700;">ยังไม่ถึงสาขา</span>';
+      if (st.state === 'DONE') {
+        statusLine = '<span style="color:#4ade80;font-weight:700;">จบงาน (EPOD: ' + esc(st.closePod) + ')</span>'
+          + (st.dwellMin !== null ? ' · ลงจริง ' + st.dwellMin + ' น.' : '');
+      } else if (st.state === 'SKIPPED_UNCLOSED') {
+        const nx = st.laterArrivedStop;
+        statusLine = '<span style="color:#f87171;font-weight:700;">ไม่ได้ปิดงาน (Cross)</span>'
+          + (nx ? '<div style="color:#fca5a5;">เช็คอินจุด ' + nx.stopNo + ' (#' + esc(nx.code) + ') เวลา ' + esc(nx.time) + ' แล้ว แต่จุดนี้ยังไม่ปิดงาน</div>' : '');
+      } else if (st.state === 'STUCK') {
+        statusLine = '<span style="color:#f87171;font-weight:700;">อยู่นานเกินไป (เกินเวลาลงสินค้า ' + st.overdueMin + ' น.)</span>'
+          + '<div style="color:#fca5a5;">อยู่มาแล้ว ' + st.dwellMin + ' น. / เวลาลงของ ' + st.effectiveUnloadMin + ' น.</div>';
+      } else if (st.state === 'UNLOAD') {
+        statusLine = '<span style="color:#60a5fa;font-weight:700;">กำลังลงสินค้า (อยู่มาแล้ว ' + st.dwellMin + ' / ' + st.effectiveUnloadMin + ' น.)</span>';
+      } else if (st.state === 'ETA_OVERDUE') {
+        statusLine = '<span style="color:#fb923c;font-weight:700;">เลย ETA &gt; 1 ชม. (+' + st.etaLateMin + ' น. แล้วยังไม่ถึง)</span>';
+      } else if (st.state === 'NODATA') {
+        statusLine = '<span style="color:#c084fc;font-weight:700;">ไม่มีข้อมูลเวลา (No data)</span>';
+      }
+
+      const tip = document.getElementById('dropTooltip');
+      tip.innerHTML = ''
+        + '<div style="font-weight:700;color:#fff;margin-bottom:2px;">จุดที่ ' + st.stopNo + ': ' + esc(st.code) + ' ' + esc(st.name) + '</div>'
+        + '<div style="color:#94a3b8;font-size:10.5px;margin-bottom:5px;">' + esc(l.ldt || l.newLoad) + ' · ' + esc(l.plate || '-') + ' (' + esc(l.truckType) + ')</div>'
+        + '<div style="margin-bottom:6px;">' + statusLine + '</div>'
+        + '<div style="border-top:1px solid #334155;padding-top:5px;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:11px;">'
+        + '<span style="color:#94a3b8;">Time arrive store plan:</span><span class="mono" style="color:#38bdf8;font-weight:700;">' + esc(st.bestEtaStr || '-') + '</span>'
+        + '<span style="color:#94a3b8;">Time depart store:</span><span class="mono">' + esc(st.bestDepartStr || '-') + (st.stdUnloadMin !== null ? ' (ลงของ ' + st.stdUnloadMin + ' น.)' : '') + '</span>'
+        + '<span style="color:#94a3b8;">Time check in:</span><span class="mono">' + esc(st.checkIn || '-') + '</span>'
+        + '<span style="color:#94a3b8;">Timestamp (EPOD):</span><span class="mono" style="color:#4ade80;">' + esc(st.closePod || '-') + '</span>'
+        + '</div>';
+      tip.style.display = 'block';
+      moveDropTip(ev);
+    }
+
+    function showSlaTip(ev, recKey) {
+      const e = evalByKey[recKey];
+      if (!e) return;
+      const l = e.load;
+      const tip = document.getElementById('dropTooltip');
+      const alertBlock = e.fieldAlerts.length
+        ? '<div style="margin-top:6px;padding-top:5px;border-top:1px solid #334155;color:#fca5a5;"><strong>Alert หน้างาน:</strong><br>• ' + e.fieldAlerts.map(esc).join('<br>• ') + '</div>'
+        : '';
+
+      tip.innerHTML = ''
+        + '<div style="font-weight:700;color:#fff;margin-bottom:2px;">SLA Alert: ' + esc(e.slaAlertDetail || e.slaAlertLabel) + '</div>'
+        + '<div style="color:#cbd5e1;font-size:11px;margin-bottom:5px;">' + esc(e.slaAlertReason || '-') + '</div>'
+        + '<div style="border-top:1px solid #334155;padding-top:5px;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:11px;">'
+        + '<span style="color:#94a3b8;">SLA Target (Col R):</span><span class="mono">' + esc(l.slaDeadlineRaw || '-') + '</span>'
+        + '<span style="color:#94a3b8;">ปิดงาน (EPOD):</span><span class="mono">' + e.closedCount + '/' + e.totalStops + ' สาขา</span>'
+        + '<span style="color:#94a3b8;">เหลือเวลาถึง SLA:</span><span class="mono">' + (e.slaBufferMin !== null && e.slaBufferMin !== undefined ? (e.slaBufferMin + ' น.') : '-') + '</span>'
+        + '</div>'
+        + alertBlock;
+      tip.style.display = 'block';
+      moveDropTip(ev);
+    }
+
+    function moveDropTip(ev) {
+      const tip = document.getElementById('dropTooltip');
+      if (!tip || tip.style.display === 'none') return;
+      const pad = 14;
+      let x = ev.clientX + pad;
+      let y = ev.clientY + pad;
+      const rect = tip.getBoundingClientRect();
+      if (x + rect.width > window.innerWidth - 10) x = ev.clientX - rect.width - pad;
+      if (y + rect.height > window.innerHeight - 10) y = ev.clientY - rect.height - pad;
+      tip.style.left = Math.max(8, x) + 'px';
+      tip.style.top = Math.max(8, y) + 'px';
+    }
+
+    function hideDropTip() {
+      const tip = document.getElementById('dropTooltip');
+      if (tip) tip.style.display = 'none';
+    }
+
+    // =========================================================================
+    // TRUCK DETAIL MODAL (DESIGN 2: CLEAN 1-COLUMN FULL WIDTH + PER-STORE NOTE)
+    // =========================================================================
+    function openDetailModal(recKey) {
+      hideDropTip();
+      const e = evalByKey[recKey];
+      if (!e) return;
+      detailRecKey = recKey;
+      openNoteStopCode = null;
+
+      renderDetailModal();
+      document.getElementById('detailModal').classList.add('open');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.remove('open');
+      detailRecKey = null;
+      openNoteStopCode = null;
+    }
+
+    function toggleStopNote(stopCode) {
+      if (openNoteStopCode === stopCode) {
+        openNoteStopCode = null;
+      } else {
+        openNoteStopCode = stopCode;
+        const e = evalByKey[detailRecKey];
+        const st = e ? e.stops.find(function (x) { return x.code === stopCode; }) : null;
+        noteStatusDraft = (st && st.log && st.log.status)
+          ? st.log.status
+          : ((st && (st.state === 'STUCK' || st.state === 'SKIPPED_UNCLOSED' || st.state === 'ETA_OVERDUE')) ? 'Not-Pass' : 'Pass');
+      }
+      renderDetailModal();
+    }
+
+    function setNoteStatus(val) {
+      noteStatusDraft = val;
+      const bp = document.getElementById('noteBtnPass');
+      const bn = document.getElementById('noteBtnNotPass');
+      if (bp) bp.className = 'btn btn-xs ' + (val === 'Pass' ? 'btn-primary' : '');
+      if (bn) bn.className = 'btn btn-xs ' + (val === 'Not-Pass' ? 'btn-danger-solid' : '');
+    }
+
+    function saveStopNote(stopCode, isClear) {
+      const e = evalByKey[detailRecKey];
+      if (!e) return;
+      const l = e.load;
+      const st = e.stops.find(function (x) { return x.code === stopCode; });
+      if (!st) return;
+
+      const fullKey = l.recKey + '|' + stopCode;
+      const rcEl = document.getElementById('noteRootCause');
+      const ppEl = document.getElementById('notePostpone');
+      const rmEl = document.getElementById('noteRemark');
+
+      const payload = {
+        action: 'saveDailyLog',
+        recKey: fullKey,
+        pickupDate: l.pickupDate,
+        ldt: l.ldt || l.newLoad,
+        storeCode: st.code,
+        storeName: st.name,
+        plate: l.plate || '',
+        driver: l.driver || '',
+        status: isClear ? '' : (noteStatusDraft || 'Pass'),
+        rootCause: isClear ? '' : (rcEl ? rcEl.value : ''),
+        isPostponed: isClear ? false : !!(ppEl && ppEl.checked),
+        remark: isClear ? '' : (rmEl ? rmEl.value.trim() : ''),
+        clear: !!isClear
+      };
+
+      // 1) โหมดดัมมี่ -> บันทึกลง LocalStorage
+      if (CONNECTION_MODE === 'DUMMY') {
+        const logs = loadDummyLogs();
+        if (isClear) {
+          delete logs[fullKey];
+          if (l.stopLogs) delete l.stopLogs[stopCode];
+          showToast('ล้างโน้ตสาขา ' + st.code + ' เรียบร้อยแล้ว', 'warn');
+        } else {
+          const entry = {
+            checked: true,
+            status: payload.status,
+            rootCause: payload.rootCause,
+            isPostponed: payload.isPostponed,
+            remark: payload.remark,
+            checkingTime: (SERVER_DATA.serverDate || '') + ' ' + (SERVER_DATA.serverTime || '')
+          };
+          logs[fullKey] = entry;
+          if (!l.stopLogs) l.stopLogs = {};
+          l.stopLogs[stopCode] = entry;
+          showToast('บันทึก Daily_Log สาขา ' + st.code + ' เรียบร้อยแล้ว');
+        }
+        saveDummyLogs(logs);
+        openNoteStopCode = null;
+        renderAll();
+        return;
+      }
+
+      // 2) โหมด GitHub Pages -> ส่ง POST (text/plain) ไปยัง Google Apps Script Web App URL
+      if (CONNECTION_MODE === 'API') {
+        const apiUrl = getActiveApiUrl();
+        setLoading(true);
+        fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            setLoading(false);
+            if (!res || !res.success) {
+              showToast((res && res.error) || 'บันทึกไม่สำเร็จ', 'error');
+              return;
+            }
+            if (!l.stopLogs) l.stopLogs = {};
+            if (isClear) delete l.stopLogs[stopCode];
+            else l.stopLogs[stopCode] = res.log;
+            openNoteStopCode = null;
+            renderAll();
+            showToast(isClear ? 'ล้างข้อมูลเรียบร้อยแล้ว' : ('บันทึก Daily_Log สาขา ' + st.code + ' ลง Google Sheet เรียบร้อย'));
+          })
+          .catch(function (err) {
+            setLoading(false);
+            showToast('บันทึกไม่สำเร็จ: ' + (err && err.message ? err.message : err), 'error');
+          });
+        return;
+      }
+
+      // 3) โหมดเปิดตรงใน Google Apps Script
+      setLoading(true);
+      google.script.run
+        .withSuccessHandler(function (res) {
+          setLoading(false);
+          if (!res || !res.success) {
+            showToast((res && res.error) || 'บันทึกไม่สำเร็จ', 'error');
+            return;
+          }
+          if (!l.stopLogs) l.stopLogs = {};
+          if (isClear) delete l.stopLogs[stopCode];
+          else l.stopLogs[stopCode] = res.log;
+          openNoteStopCode = null;
+          renderAll();
+          showToast(isClear ? 'ล้างข้อมูลเรียบร้อยแล้ว' : ('บันทึก Daily_Log สาขา ' + st.code + ' ลงชีตเรียบร้อย'));
+        })
+        .withFailureHandler(function (err) {
+          setLoading(false);
+          showToast('บันทึกไม่สำเร็จ: ' + (err && err.message ? err.message : err), 'error');
+        })
+        .saveDailyLog(payload);
+    }
+
+    function renderDetailModal() {
+      const e = evalByKey[detailRecKey];
+      if (!e) return;
+      const l = e.load;
+
+      document.getElementById('dtKeyBadge').textContent = l.ldt || l.newLoad;
+      document.getElementById('dtTruckMetaTop').textContent = [l.plate || '-', l.truckType, l.subcon, l.province].join(' · ');
+
+      const sevEl = document.getElementById('dtSevBadge');
+      if (e.isComplete) {
+        sevEl.textContent = 'ปิดครบ ' + e.closedCount + '/' + e.totalStops;
+        sevEl.className = 'clean-badge cb-green';
+      } else if (e.slaStatus === 'DANGER' || e.hasStuck || e.hasSkippedUnclosed) {
+        sevEl.textContent = e.slaAlertLabel === 'Danger' ? 'SLA Danger' : 'ต้องติดตาม';
+        sevEl.className = 'clean-badge cb-red';
+      } else if (e.slaStatus === 'FOCUS' || e.hasEtaOverdue60) {
+        sevEl.textContent = e.slaAlertLabel === 'Focus' ? 'SLA Focus' : 'เลย ETA >1ชม.';
+        sevEl.className = 'clean-badge cb-amber';
+      } else if (e.slaStatus === 'NODATA') {
+        sevEl.textContent = 'No data';
+        sevEl.className = 'clean-badge cb-purple';
+      } else {
+        sevEl.textContent = 'ส่งอยู่ ' + e.closedCount + '/' + e.totalStops;
+        sevEl.className = 'clean-badge cb-blue';
+      }
+
+      const dcText = l.notClosedDc
+        ? '<span style="color:#b45309;font-weight:700;">ยังไม่ปิดออกคลัง</span>'
+        : ('<span class="mono" style="font-weight:700;color:#1e293b;">' + esc(l.dcEpod) + '</span>');
+
+      document.getElementById('dtSubHeader').innerHTML = ''
+        + '<div>พขร.: <strong>' + esc(l.driver) + '</strong> · <span class="mono">' + esc(l.tel || '-') + '</span></div>'
+        + '<div>รอบส่ง: <strong class="mono">' + esc(l.slaType) + '</strong> (' + esc(fmtThaiDate(l.pickupDate)) + ')</div>'
+        + '<div>ออกคลัง ' + esc(l.dcCode || 'DC2') + ': ' + dcText + '</div>';
+
+      const cardsHtml = e.stops.map(function (st) {
+        let cardCls = 'stop-card-v2';
+        let statusBadge = '<span class="clean-badge cb-slate">ยังไม่ถึง</span>';
+
+        if (st.state === 'DONE') {
+          cardCls += (st.sla21OverMin !== null || (st.unloadVarianceMin !== null && st.unloadVarianceMin > 15)) ? ' sc-amber' : ' sc-done';
+          statusBadge = '<span class="clean-badge cb-green">ปิดงานแล้ว</span>';
+        } else if (st.state === 'SKIPPED_UNCLOSED') {
+          cardCls += ' sc-skip';
+          statusBadge = '<span class="clean-badge cb-red">ไม่ได้ปิดงาน (Cross)</span>';
+        } else if (st.state === 'STUCK') {
+          cardCls += ' sc-red';
+          statusBadge = '<span class="clean-badge cb-red">อยู่นานเกินเกณฑ์</span>';
+        } else if (st.state === 'UNLOAD') {
+          cardCls += ' sc-blue';
+          statusBadge = '<span class="clean-badge cb-blue">กำลังลงสินค้า</span>';
+        } else if (st.state === 'ETA_OVERDUE') {
+          cardCls += ' sc-amber';
+          statusBadge = '<span class="clean-badge cb-amber">เลย ETA &gt;1ชม.</span>';
+        } else if (st.state === 'NODATA') {
+          cardCls += ' sc-nodata';
+          statusBadge = '<span class="clean-badge cb-purple">No data</span>';
+        }
+
+        const unloadTxt = st.stdUnloadMin !== null
+          ? '(เวลาลงของ ' + st.stdUnloadMin + ' น.)'
+          : '(เวลาลงของ - )';
+
+        let alertHtml = '<span style="color:#94a3b8;">-</span>';
+        if (st.state === 'ETA_OVERDUE') {
+          alertHtml = '<span style="font-size:11.5px;color:#c2410c;font-weight:700;">เลยเวลาคาดการณ์ถึงสาขา ' + esc(st.bestEtaStr) + ' มาแล้ว ' + fmtThaiDur(st.etaLateMin) + '</span>';
+        } else if (st.state === 'STUCK') {
+          alertHtml = '<span style="font-size:11.5px;color:#dc2626;font-weight:700;">อยู่นานเกินเกณฑ์ (อยู่มาแล้ว ' + fmtThaiDur(st.dwellMin) + ' / เกณฑ์ ' + st.effectiveUnloadMin + ' น. · เกินเวลาลงสินค้า ' + fmtThaiDur(st.overdueMin) + ')</span>';
+        } else if (st.state === 'SKIPPED_UNCLOSED' && st.laterArrivedStop) {
+          alertHtml = '<span style="font-size:11.5px;color:#dc2626;font-weight:700;">ไม่ได้ปิดงาน (Cross) — เช็คอินสาขาถัดไปจุดที่ ' + st.laterArrivedStop.stopNo + ' เวลา ' + esc(st.laterArrivedStop.time) + ' แล้ว แต่จุดนี้ยังไม่ปิดงาน</span>';
+        } else if (st.state === 'NODATA') {
+          alertHtml = '<span style="font-size:11.5px;color:#6d28d9;font-weight:600;">ไม่มีข้อมูลเวลา (No data)</span>';
+        }
+
+        const isNoteOpen = (openNoteStopCode === st.code);
+        const log = st.log || null;
+        const noteBtnText = isNoteOpen ? 'ปิดโน้ต' : (log && log.checked ? 'แก้โน้ต' : 'โน้ต');
+        const noteBtnCls = isNoteOpen ? 'btn btn-xs btn-primary' : (log && log.checked ? 'btn btn-xs btn-mint' : 'btn btn-xs');
+
+        const savedStripHtml = (!isNoteOpen && log && log.checked)
+          ? '<div class="sc-v2-saved-strip">'
+              + '<div><strong>Log สาขานี้:</strong> <span class="clean-badge ' + (log.status === 'Not-Pass' ? 'cb-red' : 'cb-green') + '">' + esc(log.status || 'Pass') + '</span>'
+              + (log.rootCause ? ' · ' + esc(log.rootCause) : '')
+              + (log.isPostponed ? ' · <span style="color:#dc2626;font-weight:700;">เลื่อนส่ง</span>' : '')
+              + (log.remark ? ' · "' + esc(log.remark) + '"' : '')
+              + '</div>'
+              + '<span class="mono" style="font-size:10.5px;color:#94a3b8;">' + esc(log.checkingTime || '') + '</span>'
+            + '</div>'
+          : '';
+
+        const rcVal = (log && log.rootCause) ? log.rootCause : '';
+        const rcOpts = [
+          '',
+          'ปัญหาจากคนขับ / ออกเดินทางล่าช้า',
+          'ปัญหารถ Truck Turn / รอ Truck turn ออกจัดส่งล่าช้า',
+          'ปัญหาจากคลัง / แพลนเวลาจัดส่งไม่เหมาะสม',
+          'ปัญหาจากคนขับ / ลงสินค้าหน้าสาขาล่าช้า',
+          'ปัญหาหน้าสาขา / รอคิวลงสินค้า',
+          'ไม่ปิดงานใน Baomove / ลืมกด EPOD',
+          'ปัญหาจากคลัง / โหลดสินค้าล่าช้า',
+          'ปัญหาจากคนขับ / รถเสีย - อุบัติเหตุระหว่างทาง',
+          'เลื่อนรอบจัดส่ง / สาขาไม่เปิดรับ',
+          'ข้อมูลแผนไม่สมบูรณ์ (No data)'
+        ].map(function (opt) {
+          const lbl = opt || '-- เลือกสาเหตุมาตรฐาน --';
+          return '<option value="' + esc(opt) + '"' + (rcVal === opt ? ' selected' : '') + '>' + esc(lbl) + '</option>';
+        }).join('');
+
+        const noteFormHtml = isNoteOpen ? (
+          '<div class="sc-v2-note-box">'
+          + '<div class="sc-v2-note-top">'
+          + '  <span style="font-size:11.5px;font-weight:700;color:#475569;">สถานะ:</span>'
+          + '  <button id="noteBtnPass" class="btn btn-xs ' + (noteStatusDraft === 'Pass' ? 'btn-primary' : '') + '" onclick="setNoteStatus(\'Pass\')">Pass</button>'
+          + '  <button id="noteBtnNotPass" class="btn btn-xs ' + (noteStatusDraft === 'Not-Pass' ? 'btn-danger-solid' : '') + '" onclick="setNoteStatus(\'Not-Pass\')">Not-Pass</button>'
+          + '  <select id="noteRootCause" class="sel" style="flex:1;min-width:210px;height:26px;font-size:11.5px;">' + rcOpts + '</select>'
+          + '  <label class="chk-label"><input id="notePostpone" type="checkbox"' + (log && log.isPostponed ? ' checked' : '') + '><span>เลื่อนส่งสาขานี้</span></label>'
+          + '</div>'
+          + '<div class="sc-v2-note-bot">'
+          + '  <input id="noteRemark" class="inp" style="flex:1;height:28px;" placeholder="พิมพ์ Remark หน้างานของสาขา ' + esc(st.code) + '..." value="' + esc(log && log.remark ? log.remark : '') + '">'
+          + '  <button class="btn btn-xs" onclick="saveStopNote(\'' + esc(st.code) + '\',true)">ล้าง</button>'
+          + '  <button class="btn btn-xs btn-primary" onclick="saveStopNote(\'' + esc(st.code) + '\',false)">บันทึก Log</button>'
+          + '</div>'
+          + '</div>'
+        ) : '';
+
+        return ''
+          + '<div class="' + cardCls + '">'
+          + '  <div class="sc-v2-head">'
+          + '    <div style="font-weight:700;font-size:13px;color:#0f172a;">' + st.stopNo + '. ' + esc(st.code) + ' ' + esc(st.name) + '</div>'
+          + '    <div style="display:flex;align-items:center;gap:6px;">'
+          +        statusBadge
+          + '      <button class="' + noteBtnCls + '" onclick="toggleStopNote(\'' + esc(st.code) + '\')">' + noteBtnText + '</button>'
+          + '    </div>'
+          + '  </div>'
+          + '  <div class="sc-v2-lines">'
+          + '    <div class="sc-v2-pair">'
+          + '      <div class="sc-v2-row">'
+          + '        <span class="sc-v2-lbl">Time arrive store plan :</span>'
+          + '        <span class="mono" style="font-weight:700;">' + esc(st.bestEtaStr || '-') + '</span>'
+          + '      </div>'
+          + '      <div class="sc-v2-row">'
+          + '        <span class="sc-v2-lbl-r">Time depart store :</span>'
+          + '        <span class="mono" style="font-weight:700;">' + esc(st.bestDepartStr || '-') + '</span>'
+          + '        <span style="font-size:11.5px;color:#475569;">' + unloadTxt + '</span>'
+          + '      </div>'
+          + '    </div>'
+          + '    <div class="sc-v2-pair">'
+          + '      <div class="sc-v2-row">'
+          + '        <span class="sc-v2-lbl">Time check in :</span>'
+          + '        <span class="mono" style="font-weight:700;">' + esc(st.checkIn || '-') + '</span>'
+          + '      </div>'
+          + '      <div class="sc-v2-row">'
+          + '        <span class="sc-v2-lbl-r">Timestamp (EPOD) :</span>'
+          + '        <span class="mono" style="font-weight:700;color:' + (st.closePod ? '#15803d' : '#1e293b') + ';">' + esc(st.closePod || '-') + '</span>'
+          + '      </div>'
+          + '    </div>'
+          + '    <div class="sc-v2-row">'
+          + '      <span class="sc-v2-lbl">Alert :</span>'
+          +        alertHtml
+          + '    </div>'
+          + '  </div>'
+          +    savedStripHtml
+          +    noteFormHtml
+          + '</div>';
+      }).join('');
+
+      document.getElementById('dtStopsList').innerHTML = cardsHtml || '<div style="text-align:center;padding:24px;color:#94a3b8;">ไม่พบข้อมูลสาขา</div>';
+    }
+
+    // =========================================================================
+    // DAILY_LOG SHEET INSPECTOR MODAL
+    // =========================================================================
+    function openLogSheetModal() {
+      renderLogSheetTable();
+      document.getElementById('logSheetModal').classList.add('open');
+    }
+
+    function closeLogSheetModal() {
+      document.getElementById('logSheetModal').classList.remove('open');
+    }
+
+    function renderLogSheetTable() {
+      const rows = [];
+      evalCache.forEach(function (e) {
+        const l = e.load;
+        e.stops.forEach(function (st) {
+          if (st.log && st.log.checked) {
+            rows.push({
+              key: l.recKey + '|' + st.code,
+              pickupDate: fmtThaiDate(l.pickupDate),
+              ldt: l.ldt || l.newLoad,
+              code: st.code,
+              name: st.name,
+              plate: l.plate || '-',
+              status: st.log.status || 'Pass',
+              rootCause: st.log.rootCause || '-',
+              postpone: st.log.isPostponed ? 'เลื่อนส่ง' : '-',
+              remark: st.log.remark || '-',
+              done: 'Done',
+              time: st.log.checkingTime || '-'
+            });
+          }
+        });
+      });
+
+      const tbody = document.getElementById('logSheetTbody');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:24px;color:#94a3b8;">ยังไม่มีการบันทึก Daily_Log รายสาขา</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(function (r) {
+        return '<tr>'
+          + '<td class="mono">' + esc(r.key) + '</td>'
+          + '<td class="mono">' + esc(r.pickupDate) + '</td>'
+          + '<td class="mono" style="font-weight:700;">' + esc(r.ldt) + '</td>'
+          + '<td class="mono">' + esc(r.code) + '</td>'
+          + '<td>' + esc(r.name) + '</td>'
+          + '<td>' + esc(r.plate) + '</td>'
+          + '<td><span class="clean-badge ' + (r.status === 'Not-Pass' ? 'cb-red' : 'cb-green') + '">' + esc(r.status) + '</span></td>'
+          + '<td>' + esc(r.rootCause) + '</td>'
+          + '<td style="color:' + (r.postpone === 'เลื่อนส่ง' ? '#dc2626;font-weight:700;' : '#94a3b8;') + '">' + esc(r.postpone) + '</td>'
+          + '<td>' + esc(r.remark) + '</td>'
+          + '<td class="mono" style="color:#059669;font-weight:700;">' + esc(r.done) + '</td>'
+          + '<td class="mono">' + esc(r.time) + '</td>'
+          + '</tr>';
+      }).join('');
+    }
+
+    // =========================================================================
+    // FILTERS, SORTING & TOAST
+    // =========================================================================
+    function setKpiFilter(k) {
+      kpiFilter = (kpiFilter === k && k !== 'ALL') ? 'ALL' : k;
+      renderAll();
+    }
+
+    function setSlaTypeFilter(val) {
+      slaTypeFilter = val;
+      ['ALL', 'D+0', 'D+1'].forEach(function (k) {
+        document.getElementById('slaBtn-' + k).classList.toggle('active', k === val);
+      });
+      renderMainTable();
+    }
+
+    function toggleDcSort() {
+      dcSortMode = dcSortMode === 'asc' ? 'desc' : (dcSortMode === 'desc' ? 'none' : 'asc');
+      renderMainTable();
+    }
+
+    function onFilterChanged() {
+      const q = document.getElementById('searchBox').value;
+      document.getElementById('searchClear').style.display = q ? 'inline' : 'none';
+      renderMainTable();
+    }
+
+    function clearSearch() {
+      document.getElementById('searchBox').value = '';
+      document.getElementById('searchClear').style.display = 'none';
+      renderMainTable();
+    }
+
+    function showToast(msg, type) {
+      const stack = document.getElementById('toastStack');
+      const el = document.createElement('div');
+      el.className = 'toast-item' + (type === 'warn' ? ' t-warn' : (type === 'error' ? ' t-error' : ''));
+      el.textContent = msg;
+      stack.appendChild(el);
+      setTimeout(function () {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        setTimeout(function () { el.remove(); }, 220);
+      }, 2800);
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        closeDetailModal();
+        closeLogSheetModal();
+      }
+    });
+
+    window.onload = function () {
+      fetchFromSheet(false);
+    };
+  </script>
+</body>
+</html>
