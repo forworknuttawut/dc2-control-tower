@@ -505,7 +505,10 @@
           <strong style="font-size:14.5px;color:#065f46;">ตัวอย่างข้อมูลที่บันทึกย้อนกลับลงแท็บ Daily_Log ใน Google Sheet (รายสาขา)</strong>
           <div style="font-size:11px;color:#047857;">คีย์อ้างอิง RecordKey = วันที่เข้ารับงาน|LDT|รหัสสาขา (แยกแท็บไว้ในไฟล์เดิม ไม่ทับข้อมูลดิบและไม่ขยับเวลาอัปเดตชีตหลัก)</div>
         </div>
-        <button class="btn btn-xs" onclick="closeLogSheetModal()" style="font-size:13px;padding:2px 9px;">✕</button>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="btn btn-xs btn-primary" onclick="exportDailyLogToExcel()">Export Daily_Log (Excel)</button>
+          <button class="btn btn-xs" onclick="closeLogSheetModal()" style="font-size:13px;padding:2px 9px;">✕</button>
+        </div>
       </div>
       <div style="flex:1;overflow:auto;padding:12px;background:#ffffff;">
         <table class="sheet-table">
@@ -541,7 +544,7 @@
     // ตัวอย่าง: 'https://script.google.com/macros/s/AKfycbx.../exec'
     // (หากปล่อยว่างไว้ ระบบจะรันโหมดดัมมี่ให้อัตโนมัติ หรือคลิกป้าย "โหมดดัมมี่" เพื่อวาง URL ได้)
     // =========================================================================
-    const APPS_SCRIPT_API_URL = 'https://script.google.com/macros/s/AKfycbygRT9zKTiefr-wJXg8tuw47_m6keiGlWBtK_tI6jieIpRc48po54gU8bWdT53Af6VU/exec';
+    const APPS_SCRIPT_API_URL = '';
 
     const API_URL_STORAGE_KEY = 'dc2_apps_script_api_url_v1';
     const DUMMY_LOG_STORAGE_KEY = 'dc2_apps_script_dummy_logs_v2';
@@ -1168,7 +1171,8 @@
       const headers = [
         'วันที่เข้ารับงาน', 'LDT', 'New Load', 'SLA', 'SLA Target (Col R)', 'ทะเบียน', 'ประเภท', 'บริษัท',
         'พขร.', 'เบอร์โทร', 'จังหวัดส่ง', 'สถานะปิดงาน', 'SLA Alert', 'เหตุผล SLA Alert', 'Alert หน้างาน',
-        'จำนวนสาขาที่เช็คแล้ว', 'จำนวนสาขาเลื่อนส่ง', 'สรุป Remark รายสาขา', 'DC2'
+        'จำนวนสาขาที่เช็คแล้ว', 'สถานะ Log (Pass/Not-Pass)', 'สาเหตุมาตรฐาน', 'จำนวนสาขาเลื่อนส่ง',
+        'Remark หน้างาน', 'สรุปบันทึกโน้ตทั้งหมด (รายสาขา)', 'เวลาบันทึก Log ล่าสุด', 'DC2'
       ];
       for (let i = 1; i <= 18; i++) headers.push('สาขา ' + i);
 
@@ -1184,7 +1188,9 @@
           l.plate || '', l.truckType || '', l.subcon || '', l.driver || '', l.tel || '',
           l.province || '', e.closedCount + '/' + e.totalStops, e.slaAlertDetail, e.slaAlertReason,
           e.fieldAlerts.join(' | '), e.loggedStopCount + '/' + e.totalStops,
-          e.postponedStopCount, e.combinedRemarks, l.notClosedDc ? 'ไม่ปิด' : (l.dcEpod || '')
+          e.logStatuses, e.logRootCauses, e.postponedStopCount,
+          e.combinedRemarks, e.fullLogSummary, e.latestLogTime,
+          l.notClosedDc ? 'ไม่ปิด' : (l.dcEpod || '')
         ];
         for (let i = 0; i < 18; i++) {
           const st = e.stops[i];
@@ -1202,7 +1208,59 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('ส่งออกไฟล์ Excel (' + list.length + ' โหลด) เรียบร้อยแล้ว');
+      showToast('ส่งออกไฟล์ Excel (' + list.length + ' โหลด) พร้อมข้อมูลบันทึกโน้ตเรียบร้อยแล้ว');
+    }
+
+    function exportDailyLogToExcel() {
+      const csvCell = function (v) {
+        return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      };
+      const headers = [
+        'RecordKey', 'วันที่เข้ารับงาน', 'LDT', 'รหัสสาขา', 'ชื่อสาขา', 'ทะเบียน', 'พขร.',
+        'Status', 'สาเหตุมาตรฐาน', 'เลื่อนส่ง', 'Remark', 'Done', 'CheckingTime'
+      ];
+      const rows = [headers.map(csvCell).join(',')];
+      let count = 0;
+
+      evalCache.forEach(function (e) {
+        const l = e.load;
+        e.stops.forEach(function (st) {
+          if (st.log && (st.log.checked || st.log.remark || st.log.rootCause || st.log.status)) {
+            count++;
+            rows.push([
+              l.recKey + '|' + st.code,
+              fmtThaiDate(l.pickupDate),
+              l.ldt || l.newLoad,
+              st.code,
+              st.name,
+              l.plate || '',
+              l.driver || '',
+              st.log.status || 'Pass',
+              st.log.rootCause || '',
+              st.log.isPostponed ? 'เลื่อนส่ง' : '',
+              st.log.remark || '',
+              'Done',
+              st.log.checkingTime || ''
+            ].map(csvCell).join(','));
+          }
+        });
+      });
+
+      if (!count) {
+        showToast('ยังไม่มีข้อมูลบันทึกโน้ตใน Daily_Log', 'warn');
+        return;
+      }
+
+      const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'DC2_Daily_Log_' + (SERVER_DATA.serverDateISO || 'export').replace(/-/g, '') + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('ส่งออก Daily_Log (' + count + ' สาขา) เรียบร้อยแล้ว');
     }
 
     function populateDropdowns() {
@@ -1256,7 +1314,11 @@
       let maxEtaLate = 0;
       let loggedStopCount = 0;
       let postponedStopCount = 0;
+      const statusSnippets = [];
+      const rootCauseSnippets = [];
       const remarkSnippets = [];
+      const fullLogSnippets = [];
+      let latestLogTime = '';
       const stops = [];
 
       let prevPlanDepartMin = dcFinishPlanMin;
@@ -1276,24 +1338,20 @@
         const bestEtaMin    = baoArrMin !== null ? baoArrMin : (actDcArrMin !== null ? actDcArrMin : (planArrMin !== null ? planArrMin : parseMin(s.arriveLive)));
 
         let stdUnloadMin = null;
-        if (planArrMin !== null && planDepMin !== null) {
-          const d = diffMinWrapped(planArrMin, planDepMin);
-          if (d !== null && d > 0) stdUnloadMin = d;
+        if (planArrMin !== null && planDepMin !== null && planDepMin > planArrMin) {
+          stdUnloadMin = planDepMin - planArrMin;
+        } else if (s.unloadFromSheet && s.unloadMin > 0) {
+          stdUnloadMin = s.unloadMin;
         }
-        const effectiveUnloadMin = stdUnloadMin !== null
-          ? stdUnloadMin
-          : ((typeof s.unloadMin === 'number' && s.unloadMin > 0) ? s.unloadMin : 60);
+        const effectiveUnloadMin = stdUnloadMin !== null ? stdUnloadMin : (s.unloadMin || 60);
 
-        const arrivalVarianceMin = (ciMin !== null && planArrMin !== null)
-          ? diffMinWrapped(planArrMin, ciMin)
-          : null;
-
+        const arrivalVarianceMin = (ciMin !== null && planArrMin !== null) ? diffMinWrapped(planArrMin, ciMin) : null;
         let legVarianceMin = null;
-        if (ciMin !== null && planArrMin !== null && prevActualDepartMin !== null && prevPlanDepartMin !== null) {
-          const actualDrive = diffMinWrapped(prevActualDepartMin, ciMin);
-          const planDrive   = diffMinWrapped(prevPlanDepartMin, planArrMin);
-          if (actualDrive !== null && planDrive !== null) {
-            legVarianceMin = actualDrive - planDrive;
+        if (ciMin !== null && planArrMin !== null && prevPlanDepartMin !== null && prevActualDepartMin !== null) {
+          const planLeg = diffMinWrapped(prevPlanDepartMin, planArrMin);
+          const actLeg  = diffMinWrapped(prevActualDepartMin, ciMin);
+          if (planLeg !== null && actLeg !== null) {
+            legVarianceMin = actLeg - planLeg;
           }
         }
 
@@ -1386,11 +1444,25 @@
         prevPlanDepartMin   = planDepMin !== null ? planDepMin : planArrMin;
         prevActualDepartMin = clMin !== null ? clMin : ciMin;
 
-        const stLog = stopLogs[s.code] || null;
-        if (stLog && stLog.checked) {
+        const stKey = String(s.code || '').trim();
+        const stLog = stopLogs[stKey] || stopLogs[s.code] || null;
+        if (stLog && (stLog.checked || stLog.remark || stLog.rootCause || stLog.status)) {
           loggedStopCount++;
           if (stLog.isPostponed) postponedStopCount++;
-          if (stLog.remark) remarkSnippets.push('#' + s.code + ': ' + stLog.remark);
+          const stStatus = stLog.status || 'Pass';
+          statusSnippets.push('#' + stKey + ': ' + stStatus);
+          if (stLog.rootCause) rootCauseSnippets.push('#' + stKey + ': ' + stLog.rootCause);
+          if (stLog.remark) remarkSnippets.push('#' + stKey + ': ' + stLog.remark);
+
+          const detailParts = [stStatus];
+          if (stLog.rootCause) detailParts.push(stLog.rootCause);
+          if (stLog.isPostponed) detailParts.push('เลื่อนส่ง');
+          if (stLog.remark) detailParts.push(stLog.remark);
+          fullLogSnippets.push('#' + stKey + ' ' + (s.name || '') + ' [' + detailParts.join(' / ') + ']');
+
+          if (stLog.checkingTime && stLog.checkingTime > latestLogTime) {
+            latestLogTime = stLog.checkingTime;
+          }
         }
 
         stops.push({
@@ -1478,7 +1550,11 @@
         rowSeverity: rowSeverity,
         loggedStopCount: loggedStopCount,
         postponedStopCount: postponedStopCount,
+        logStatuses: statusSnippets.join(' | '),
+        logRootCauses: rootCauseSnippets.join(' | '),
         combinedRemarks: remarkSnippets.join(' | '),
+        fullLogSummary: fullLogSnippets.join(' | '),
+        latestLogTime: latestLogTime,
         isChecked: isChecked,
         isUncheckedProblem: isUncheckedProblem
       };
