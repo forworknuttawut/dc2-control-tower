@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DC2 Control Tower — Live Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --blue: #2563eb;
+      --green-bg: #dcfce7;
+      --green-text: #166534;
+      --green-border: #86efac;
+      --sky-bg: #e0f2fe;
+      --sky-text: #075985;
+      --sky-border: #7dd3fc;
+      --orange-bg: #ffedd5;
+      --orange-text: #9a3412;
+      --orange-border: #fdba74;
+      --red-bg: #fee2e2;
+      --red-text: #991b1b;
+      --red-border: #fca5a5;
+      --purple-bg: #f3e8ff;
+      --purple-text: #6b21a8;
+      --purple-border: #d8b4fe;
+      --gray-bg: #f8fafc;
+      --gray-text: #475569;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'IBM Plex Sans Thai', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-badge {
+      background: #14b8a6;
+      color: #042f2e;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      letter-spacing: 0.4px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+    }
+    .pill.clickable { cursor: pointer; }
+    .pill.clickable:hover { background: #334155; }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      display: inline-block;
+    }
+    .dot.demo { background: #f59e0b; }
+    .dot.sync { background: #38bdf8; }
+
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: #0d9488; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #0f766e; }
+    .btn-epod { background: #2563eb; color: #fff; }
+    .btn-epod:hover:not(:disabled) { background: #1d4ed8; }
+    .btn-export { background: #16a34a; color: #fff; }
+    .btn-export:hover:not(:disabled) { background: #15803d; }
+    .btn-ghost { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+    .btn-ghost:hover:not(:disabled) { background: #334155; }
+    .btn-light { background: #fff; color: #0f172a; border-color: #cbd5e1; }
+    .btn-light:hover:not(:disabled) { background: #f8fafc; }
+    .btn-danger-outline { background: #fff; color: #b91c1c; border-color: #fca5a5; }
+    .btn-danger-outline:hover:not(:disabled) { background: #fef2f2; }
+
+    /* Main Layout */
+    .container {
+      padding: 12px 16px 24px;
+      max-width: 100%;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .kpi-card:hover { border-color: #94a3b8; }
+    .kpi-card.active {
+      border-color: #0d9488;
+      box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.18);
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .kpi-value { font-size: 22px; font-weight: 700; margin-top: 2px; line-height: 1.2; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .kpi-red .kpi-value { color: #dc2626; }
+    .kpi-green .kpi-value { color: #16a34a; }
+    .kpi-blue .kpi-value { color: #2563eb; }
+    .kpi-amber .kpi-value { color: #d97706; }
+
+    /* Filter Bar */
+    .filter-bar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .filter-group label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .input, .select {
+      font-family: inherit;
+      font-size: 12px;
+      padding: 5px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      color: var(--text);
+    }
+    .input:focus, .select:focus {
+      outline: none;
+      border-color: #0d9488;
+      box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.15);
+    }
+
+    /* Legend */
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .lg-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .lg-green { background: var(--green-bg); color: var(--green-text); border-color: var(--green-border); }
+    .lg-sky { background: var(--sky-bg); color: var(--sky-text); border-color: var(--sky-border); }
+    .lg-gray { background: var(--gray-bg); color: var(--gray-text); border-color: #cbd5e1; }
+    .lg-orange { background: var(--orange-bg); color: var(--orange-text); border-color: var(--orange-border); }
+    .lg-red { background: var(--red-bg); color: var(--red-text); border-color: var(--red-border); }
+    .lg-cross { background: #fff; color: #b91c1c; border: 2px solid #dc2626; }
+    .lg-purple { background: var(--purple-bg); color: var(--purple-text); border-color: var(--purple-border); }
+
+    /* Table Wrapper */
+    .table-wrap {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: auto;
+      max-height: calc(100vh - 285px);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    table {
+      border-collapse: separate;
+      border-spacing: 0;
+      width: max-content;
+      min-width: 100%;
+    }
+    th, td {
+      border-right: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 6px 7px;
+      text-align: center;
+      white-space: nowrap;
+      font-size: 12px;
+    }
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: #f8fafc;
+      color: #334155;
+      font-weight: 700;
+      border-bottom: 2px solid #cbd5e1;
+    }
+    tbody tr:hover td { background-color: #f8fafc; }
+
+    /* Sticky left columns */
+    .col-sticky-0 { position: sticky; left: 0; z-index: 10; background: #fff; min-width: 125px; text-align: left; }
+    .col-sticky-1 { position: sticky; left: 125px; z-index: 10; background: #fff; min-width: 54px; }
+    .col-sticky-2 { position: sticky; left: 179px; z-index: 10; background: #fff; min-width: 82px; }
+    .col-sticky-3 { position: sticky; left: 261px; z-index: 10; background: #fff; min-width: 56px; }
+    .col-sticky-4 { position: sticky; left: 317px; z-index: 10; background: #fff; min-width: 90px; text-align: left; }
+    .col-sticky-5 { position: sticky; left: 407px; z-index: 10; background: #fff; min-width: 115px; text-align: left; }
+    .col-sticky-6 { position: sticky; left: 522px; z-index: 10; background: #fff; min-width: 82px; text-align: left; }
+    .col-sticky-7 { position: sticky; left: 604px; z-index: 10; background: #fff; min-width: 62px; }
+    .col-sticky-8 { position: sticky; left: 666px; z-index: 10; background: #fff; min-width: 72px; }
+    .col-sticky-9 { position: sticky; left: 738px; z-index: 10; background: #fff; min-width: 58px; border-right: 2px solid #94a3b8; }
+    thead .col-sticky-0, thead .col-sticky-1, thead .col-sticky-2, thead .col-sticky-3,
+    thead .col-sticky-4, thead .col-sticky-5, thead .col-sticky-6, thead .col-sticky-7,
+    thead .col-sticky-8, thead .col-sticky-9 {
+      z-index: 30;
+      background: #f1f5f9;
+    }
+
+    .ldt-link {
+      color: #0f766e;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .ldt-link:hover { text-decoration: underline; }
+    .sortable { cursor: pointer; user-select: none; }
+    .sortable:hover { background: #e2e8f0; }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .b-danger { background: var(--red-bg); color: var(--red-text); }
+    .b-focus { background: var(--orange-bg); color: var(--orange-text); }
+    .b-ok { background: var(--green-bg); color: var(--green-text); }
+    .b-nodata { background: var(--purple-bg); color: var(--purple-text); }
+
+    .remark-btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      border-radius: 6px;
+      padding: 3px 7px;
+      cursor: pointer;
+      font-size: 12px;
+      font-family: inherit;
+    }
+    .remark-btn.has-log {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+      font-weight: 700;
+    }
+
+    /* Stop Cell */
+    .stop-cell {
+      min-width: 62px;
+      padding: 3px 4px;
+      cursor: pointer;
+    }
+    .stop-box {
+      border-radius: 6px;
+      padding: 4px 5px;
+      font-weight: 600;
+      font-size: 11px;
+      line-height: 1.25;
+      border: 1px solid transparent;
+      position: relative;
+    }
+    .st-green { background: var(--green-bg); color: var(--green-text); border-color: var(--green-border); }
+    .st-sky { background: var(--sky-bg); color: var(--sky-text); border-color: var(--sky-border); }
+    .st-gray { background: var(--gray-bg); color: var(--gray-text); border-color: #cbd5e1; }
+    .st-orange { background: var(--orange-bg); color: var(--orange-text); border-color: var(--orange-border); }
+    .st-red { background: var(--red-bg); color: var(--red-text); border-color: var(--red-border); }
+    .st-purple { background: var(--purple-bg); color: var(--purple-text); border-color: var(--purple-border); }
+    .st-cross { border: 2px solid #dc2626 !important; }
+    .api-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #2563eb;
+      margin-left: 3px;
+      vertical-align: middle;
+    }
+    .stop-empty { color: #cbd5e1; }
+
+    /* Modal Backdrop */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 1120px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
+    }
+    .modal.modal-sm { max-width: 480px; }
+    .modal-header {
+      padding: 12px 16px;
+      background: #0f172a;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-header h2 { margin: 0; font-size: 15px; font-weight: 700; }
+    .modal-close {
+      background: #1e293b;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      width: 30px;
+      height: 30px;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1;
+    }
+    .modal-close:hover { background: #334155; }
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .modal-footer {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      background: #f8fafc;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Truck Detail Layout */
+    .detail-summary {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      font-size: 12px;
+    }
+    .detail-summary b { color: #0f172a; }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .detail-grid { grid-template-columns: 1fr; }
+    }
+    .stop-card {
+      border: 1px solid var(--border);
+      border-left: 4px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 9px;
+      cursor: pointer;
+      background: #fff;
+      transition: box-shadow 0.15s, border-color 0.15s;
+    }
+    .stop-card:hover { border-color: #94a3b8; }
+    .stop-card.selected {
+      box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.28);
+      border-color: #0d9488;
+    }
+    .stop-card.bar-green { border-left-color: #16a34a; }
+    .stop-card.bar-sky { border-left-color: #0284c7; }
+    .stop-card.bar-orange { border-left-color: #ea580c; }
+    .stop-card.bar-red { border-left-color: #dc2626; }
+    .stop-card.bar-purple { border-left-color: #9333ea; }
+
+    .stop-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .stop-title { font-weight: 700; font-size: 13px; }
+    .stop-key-tag {
+      font-size: 11px;
+      color: var(--muted);
+      background: #f1f5f9;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+    }
+    .kv-row {
+      display: grid;
+      grid-template-columns: 155px 1fr;
+      gap: 6px;
+      font-size: 12px;
+      margin: 2px 0;
+    }
+    .kv-label { color: var(--muted); font-weight: 600; }
+    .alert-text-red { color: #b91c1c; font-weight: 700; }
+    .alert-text-orange { color: #c2410c; font-weight: 700; }
+    .alert-text-muted { color: #64748b; }
+    .api-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      margin-left: 4px;
+    }
+
+    /* Remark Form Panel */
+    .remark-panel {
+      position: sticky;
+      top: 0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      background: #f8fafc;
+    }
+    .remark-panel h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: #0f172a;
+    }
+    .form-field { margin-bottom: 10px; }
+    .form-field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+    .form-field input[type="text"],
+    .form-field input[type="date"],
+    .form-field select,
+    .form-field textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 12px;
+      padding: 7px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+    }
+    .form-field textarea { min-height: 82px; resize: vertical; }
+    .radio-row { display: flex; gap: 8px; }
+    .radio-btn {
+      flex: 1;
+      text-align: center;
+      padding: 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #fff;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .radio-btn.active-pass { background: #dcfce7; border-color: #16a34a; color: #166534; }
+    .radio-btn.active-fail { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+
+    .info-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 12px;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 200;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success { background: #15803d; }
+    .toast.error { background: #b91c1c; }
+    .toast.info { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-badge">DC2 LIVE</span>
+      <div>
+        <h1>DC2 Control Tower — Live Monitor</h1>
+        <div class="brand-sub">Overall report + Distance Matrix · EPOD เทียบ delivery_confirmation_report · Remark ผูก New load + Stop</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="pill" id="clockPill">เวลา: --:--</span>
+      <span class="pill clickable" id="connPill" onclick="openApiConfigModal()" title="คลิกเพื่อตั้งค่า Apps Script Web App URL">
+        <span class="dot demo" id="connDot"></span>
+        <span id="connLabel">โหมดทดสอบ (คลิกใส่ API)</span>
+      </span>
+      <span class="pill" id="autoRefreshPill" title="เช็คการเปลี่ยนแปลงในชีททุก 60 วินาที และรีเฟรชเฉพาะเมื่อข้อมูลเปลี่ยน">
+        <span class="dot sync"></span>
+        <span id="syncStatusText">Auto-Check: รอตรวจ</span>
+      </span>
+      <button class="btn btn-epod" id="btnOpenEpod" onclick="openEpodModal()">Update EPOD</button>
+      <button class="btn btn-export" onclick="exportToExcel()">Export Excel (18 Col)</button>
+      <button class="btn btn-ghost" id="btnManualRefresh" onclick="fetchDataFromBackend(true)">รีเฟรช</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI CARDS -->
+    <section class="kpi-grid" id="kpiGrid"></section>
+
+    <!-- FILTERS -->
+    <section class="filter-bar">
+      <div class="filter-group">
+        <label for="fDate">วันที่เข้ารับงาน</label>
+        <select id="fDate" class="select" onchange="renderTable()"></select>
+      </div>
+      <div class="filter-group">
+        <label for="fTruckType">ประเภทรถ</label>
+        <select id="fTruckType" class="select" onchange="renderTable()"></select>
+      </div>
+      <div class="filter-group">
+        <label for="fSla">SLA Alert</label>
+        <select id="fSla" class="select" onchange="renderTable()">
+          <option value="">ทั้งหมด</option>
+          <option value="Danger">Danger</option>
+          <option value="Focus">Focus</option>
+          <option value="OK">OK</option>
+          <option value="No data">No data</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="fSubcon">บริษัท</label>
+        <select id="fSubcon" class="select" onchange="renderTable()"></select>
+      </div>
+      <div class="filter-group" style="flex:1; min-width:210px;">
+        <label for="fSearch">ค้นหา</label>
+        <input id="fSearch" class="input" style="width:100%;" type="text" placeholder="LDT, ทะเบียน, พขร., รหัส/ชื่อสาขา, New load + Stop..." oninput="renderTable()" />
+      </div>
+      <button class="btn btn-light" onclick="resetFilters()">ล้างตัวกรอง</button>
+    </section>
+
+    <!-- LEGEND -->
+    <div class="legend-bar">
+      <div class="legend-items">
+        <span class="lg-chip lg-green">จบงาน (EPOD)</span>
+        <span class="lg-chip lg-sky">กำลังลงสินค้า</span>
+        <span class="lg-chip lg-gray">ยังไม่ถึง</span>
+        <span class="lg-chip lg-orange">เลย ETA &gt; 1 ชม.</span>
+        <span class="lg-chip lg-red">อยู่สาขาเกินเกณฑ์</span>
+        <span class="lg-chip lg-cross">ไม่ได้ปิดงาน (Cross)</span>
+        <span class="lg-chip lg-purple">No data</span>
+        <span><span class="api-dot"></span> = EPOD ล่าสุดจาก API</span>
+      </div>
+      <div id="tableCountInfo">แสดง 0 โหลด</div>
+    </div>
+
+    <!-- MAIN TABLE -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr id="tableHeadRow"></tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- MODAL 1: TRUCK DETAIL & REMARK -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="detailTitle">Truck Detail</h2>
+        <button class="modal-close" onclick="closeModal('detailModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-summary" id="detailSummary"></div>
+        <div class="detail-grid">
+          <div id="detailStopsList"></div>
+          <div class="remark-panel">
+            <h3>บันทึก Remark รายสาขา (เขียนทับคีย์เดิม)</h3>
+            <div class="form-field">
+              <label>สาขาที่เลือก</label>
+              <div id="rmStoreHeader" style="font-weight:700; font-size:13px;">-</div>
+              <div id="rmKeyDisplay" class="stop-key-tag" style="margin-top:4px; display:inline-block;">New load + Stop: -</div>
+            </div>
+            <div class="form-field">
+              <label>สถานะการตรวจสอบ</label>
+              <div class="radio-row">
+                <button type="button" class="radio-btn" id="btnStatusPass" onclick="setRemarkStatus('Pass')">Pass</button>
+                <button type="button" class="radio-btn" id="btnStatusFail" onclick="setRemarkStatus('Not-Pass')">Not-Pass</button>
+              </div>
+            </div>
+            <div class="form-field">
+              <label for="rmRootCause">สาเหตุมาตรฐาน</label>
+              <select id="rmRootCause">
+                <option value="">-- เลือกสาเหตุ (ถ้ามี) --</option>
+                <option value="1. ออกคลัง DC ล่าช้า">1. ออกคลัง DC ล่าช้า</option>
+                <option value="2. การจราจรติดขัด / อุบัติเหตุ">2. การจราจรติดขัด / อุบัติเหตุ</option>
+                <option value="3. รถเสีย / ปัญหาตัวรถ">3. รถเสีย / ปัญหาตัวรถ</option>
+                <option value="4. พขร. ลืมกดปิดงาน EPOD">4. พขร. ลืมกดปิดงาน EPOD</option>
+                <option value="5. ลงสินค้าหน้าสาขาล่าช้า">5. ลงสินค้าหน้าสาขาล่าช้า</option>
+                <option value="6. รอคิวลงสินค้าหน้าสาขา">6. รอคิวลงสินค้าหน้าสาขา</option>
+                <option value="7. สาขาขอเลื่อนรับสินค้า">7. สาขาขอเลื่อนรับสินค้า</option>
+                <option value="8. อื่นๆ (ระบุใน Remark)">8. อื่นๆ (ระบุใน Remark)</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:12px;">
+                <input type="checkbox" id="rmPostponed" />
+                <span>เลื่อนส่งสาขานี้</span>
+              </label>
+            </div>
+            <div class="form-field">
+              <label for="rmText">Remark หน้างาน</label>
+              <textarea id="rmText" placeholder="พิมพ์รายละเอียดเพิ่มเติม... (การบันทึกซ้ำจุดเดิมจะเขียนทับค่าเดิมทันที)"></textarea>
+            </div>
+            <div id="rmSavedMeta" style="font-size:11px; color:#64748b; margin-bottom:10px;"></div>
+            <div style="display:flex; gap:8px; justify-content:flex-end;">
+              <button type="button" class="btn btn-danger-outline" id="btnClearRemark" onclick="submitRemark(true)">ล้างโน้ต</button>
+              <button type="button" class="btn btn-primary" id="btnSaveRemark" onclick="submitRemark(false)">บันทึก Remark</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: UPDATE EPOD POPUP -->
+  <div class="modal-backdrop" id="epodModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2>Update EPOD (BaoMove API)</h2>
+        <button class="modal-close" onclick="closeModal('epodModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-box">
+          ระบบจะดึงรายงานทีละวันแล้วนำแถวข้อมูลมาต่อท้ายในชีท <b>delivery_confirmation_report</b> (ไม่ซ้ำหัวตาราง) จากนั้นเทียบเวลา <b>Timestamp (EPOD)</b> ระหว่าง <b>Distance Matrix (Col BZ)</b> กับ <b>delivery_confirmation_report (Col K)</b> แล้วเลือกเวลาที่ล่าสุดกว่าแสดงแทนโดยอัตโนมัติ
+        </div>
+        <div class="form-field">
+          <label>ประเภทรายงาน (ล็อกเฉพาะอันแรก)</label>
+          <select disabled>
+            <option selected>รายงานยืนยันจัดส่ง (delivery_confirmation_report)</option>
+          </select>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="form-field">
+            <label for="epodStartDate">วันที่เริ่มต้น (วัน/เดือน/ปี)</label>
+            <input type="date" id="epodStartDate" onchange="updateEpodPreviewText()" />
+          </div>
+          <div class="form-field">
+            <label for="epodEndDate">วันที่สิ้นสุด (วัน/เดือน/ปี)</label>
+            <input type="date" id="epodEndDate" onchange="updateEpodPreviewText()" />
+          </div>
+        </div>
+        <div id="epodRangePreview" style="font-size:12px; color:#334155; background:#f1f5f9; padding:8px 10px; border-radius:6px;">
+          เลือกวันที่เพื่อดูจำนวนรอบดาวน์โหลด
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" onclick="closeModal('epodModal')">ยกเลิก</button>
+        <button type="button" class="btn btn-epod" id="btnRunEpod" onclick="runUpdateEpod()">เริ่มดึงข้อมูลและอัปเดต EPOD</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: API CONFIG -->
+  <div class="modal-backdrop" id="apiConfigModal">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h2>ตั้งค่าการเชื่อมต่อ Google Apps Script</h2>
+        <button class="modal-close" onclick="closeModal('apiConfigModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-box">
+          วาง Web App URL ที่ได้จากการ Deploy <b>Code.gs</b> (ลงท้ายด้วย <code>/exec</code>) หากปล่อยว่าง ระบบจะทำงานในโหมดข้อมูลทดสอบ (Demo)
+        </div>
+        <div class="form-field">
+          <label for="gasUrlInput">Apps Script Web App URL</label>
+          <input type="text" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" onclick="closeModal('apiConfigModal')">ปิด</button>
+        <button type="button" class="btn btn-primary" onclick="saveApiConfig()">บันทึกและเชื่อมต่อ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION
+    // =========================================================================
+    const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygRT9zKTiefr-wJXg8tuw47_m6keiGlWBtK_tI6jieIpRc48po54gU8bWdT53Af6VU/exec'; // ใส่ Web App URL (/exec) ตรงนี้ได้ทันทีหลัง Deploy
+    const STORAGE_KEY_URL = 'DC2_GAS_API_URL_V2';
+    const STORAGE_KEY_DEMO_LOGS = 'DC2_DEMO_LOGS_V2';
+    const AUTO_CHECK_INTERVAL_MS = 60000; // ตรวจว่าชีตมีการเปลี่ยนแปลงทุก 60 วินาที
+
+    const STATE = {
+      apiUrl: '',
+      isGasHosted: typeof google !== 'undefined' && google.script && google.script.run,
+      isDemoMode: true,
+      dataHash: '',
+      serverDateISO: '',
+      serverTime: '',
+      overdueRedGraceMin: 30,
+      etaOverdueAlertMin: 60,
+      loads: [],
+      kpiFilter: 'all',
+      sortDcDir: 'none', // 'none' | 'asc' | 'desc'
+      activeLdt: null,
+      activeStopKey: null,
+      remarkStatus: 'Pass',
+      autoCheckTimer: null
+    };
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    window.onload = function () {
+      try {
+        STATE.apiUrl = localStorage.getItem(STORAGE_KEY_URL) || DEFAULT_APPS_SCRIPT_URL;
+        updateClockUI();
+        setInterval(updateClockUI, 1000);
+        initDefaultEpodDates();
+        buildTableHeader();
+        fetchDataFromBackend(true);
+        startAutoChangePolling();
+      } catch (err) {
+        console.error('Initialization error:', err);
+        showToast('เกิดข้อผิดพลาดในการเริ่มต้นหน้าจอ: ' + err.message, 'error');
+      }
+    };
+
+    function updateClockUI() {
+      const now = new Date();
+      const fmt = new Intl.DateTimeFormat('th-TH', {
+        timeZone: 'Asia/Bangkok',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      }).format(now);
+      const el = document.getElementById('clockPill');
+      if (el) el.textContent = 'เวลาไทย: ' + fmt;
+    }
+
+    function getBangkokTodayISO() {
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Bangkok',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+      }).formatToParts(now);
+      const y = parts.find(p => p.type === 'year').value;
+      const m = parts.find(p => p.type === 'month').value;
+      const d = parts.find(p => p.type === 'day').value;
+      return `${y}-${m}-${d}`;
+    }
+
+    function getBangkokNowMinutes() {
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Bangkok',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(now);
+      const hh = parseInt(parts.find(p => p.type === 'hour').value, 10);
+      const mm = parseInt(parts.find(p => p.type === 'minute').value, 10);
+      return hh * 60 + mm;
+    }
+
+    function getBangkokHHmmCompact() {
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Bangkok',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      }).formatToParts(now);
+      return parts.find(p => p.type === 'hour').value + parts.find(p => p.type === 'minute').value;
+    }
+
+    // =========================================================================
+    // DATA FETCHING & CHANGE-ONLY AUTO REFRESH
+    // =========================================================================
+    function updateConnectionUI() {
+      const dot = document.getElementById('connDot');
+      const label = document.getElementById('connLabel');
+      if (STATE.isGasHosted) {
+        STATE.isDemoMode = false;
+        dot.className = 'dot';
+        label.textContent = 'เชื่อมต่อ Apps Script (ในตัว)';
+      } else if (STATE.apiUrl) {
+        STATE.isDemoMode = false;
+        dot.className = 'dot';
+        label.textContent = 'เชื่อมต่อ Google Sheet API';
+      } else {
+        STATE.isDemoMode = true;
+        dot.className = 'dot demo';
+        label.textContent = 'โหมดทดสอบ (คลิกใส่ API)';
+      }
+    }
+
+    async function fetchDataFromBackend(forceRender) {
+      updateConnectionUI();
+      const btn = document.getElementById('btnManualRefresh');
+      if (btn) btn.disabled = true;
+
+      try {
+        let data;
+        if (STATE.isGasHosted) {
+          data = await new Promise((resolve, reject) => {
+            google.script.run
+              .withSuccessHandler(resolve)
+              .withFailureHandler(reject)
+              .getControlTowerData();
+          });
+        } else if (STATE.apiUrl) {
+          const sep = STATE.apiUrl.includes('?') ? '&' : '?';
+          const res = await fetch(`${STATE.apiUrl}${sep}api=1&_t=${Date.now()}`);
+          data = await res.json();
+        } else {
+          data = buildDemoPayload();
+        }
+
+        if (!data || !data.success) {
+          throw new Error((data && data.error) || 'ไม่สามารถโหลดข้อมูลได้');
+        }
+
+        const changed = forceRender || !STATE.dataHash || (data.dataHash && data.dataHash !== STATE.dataHash);
+        STATE.dataHash = data.dataHash || STATE.dataHash;
+        STATE.serverDateISO = data.serverDateISO || getBangkokTodayISO();
+        STATE.serverTime = data.serverTime || '';
+        STATE.overdueRedGraceMin = Number(data.overdueRedGraceMin || 30);
+        STATE.etaOverdueAlertMin = Number(data.etaOverdueAlertMin || 60);
+
+        if (changed) {
+          STATE.loads = Array.isArray(data.loads) ? data.loads : [];
+          populateFilterOptions();
+          renderAll();
+          if (STATE.activeLdt) {
+            renderDetailModalContent();
+          }
+        }
+
+        const syncText = document.getElementById('syncStatusText');
+        if (syncText) {
+          const hm = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false
+          }).format(new Date());
+          syncText.textContent = changed ? `อัปเดตล่าสุด ${hm}` : `ข้อมูลไม่เปลี่ยน (${hm})`;
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('โหลดข้อมูลไม่สำเร็จ: ' + err.message, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function startAutoChangePolling() {
+      if (STATE.autoCheckTimer) clearInterval(STATE.autoCheckTimer);
+      STATE.autoCheckTimer = setInterval(async () => {
+        if (STATE.isDemoMode) return;
+        try {
+          let versionInfo;
+          if (STATE.isGasHosted) {
+            versionInfo = await new Promise((resolve, reject) => {
+              google.script.run
+                .withSuccessHandler(resolve)
+                .withFailureHandler(reject)
+                .getDataVersionInfo();
+            });
+          } else if (STATE.apiUrl) {
+            const sep = STATE.apiUrl.includes('?') ? '&' : '?';
+            const res = await fetch(`${STATE.apiUrl}${sep}api=1&action=checkVersion&_t=${Date.now()}`);
+            versionInfo = await res.json();
+          }
+
+          if (versionInfo && versionInfo.success && versionInfo.dataHash) {
+            if (versionInfo.dataHash !== STATE.dataHash) {
+              await fetchDataFromBackend(true);
+              showToast('ตรวจพบข้อมูลใหม่ในชีท — รีเฟรชตารางแล้ว', 'info');
+            } else {
+              const syncText = document.getElementById('syncStatusText');
+              if (syncText) syncText.textContent = 'ชีทไม่เปลี่ยนแปลง (' + (versionInfo.serverTime || '') + ')';
+            }
+          }
+        } catch (err) {
+          console.warn('Auto-check skipped:', err.message);
+        }
+      }, AUTO_CHECK_INTERVAL_MS);
+    }
+
+    // =========================================================================
+    // ALERT EVALUATION (4 รูปแบบข้อความตามสเปก)
+    // =========================================================================
+    function parseHHMMToMin(hhmm) {
+      if (!hhmm) return null;
+      const m = String(hhmm).trim().match(/^(\d{1,2}):(\d{2})$/);
+      if (!m) return null;
+      return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+    }
+
+    function formatDurationThai(totalMinutes) {
+      const mins = Math.max(0, Math.round(totalMinutes));
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      if (h > 0 && m > 0) return `${h} ชั่วโมง ${m} นาที`;
+      if (h > 0) return `${h} ชั่วโมง`;
+      return `${m} นาที`;
+    }
+
+    function evaluateStop(load, stopIndex) {
+      const stops = load.stops || [];
+      const s = stops[stopIndex];
+      const nowMin = getBangkokNowMinutes();
+
+      // เช็ค Cross: สาขานี้ยังไม่มี EPOD แต่สาขาถัดไปมี Time check in หรือ EPOD แล้ว
+      let isCross = false;
+      if (!s.closePod) {
+        for (let j = stopIndex + 1; j < stops.length; j++) {
+          if (stops[j].checkIn || stops[j].closePod) {
+            isCross = true;
+            break;
+          }
+        }
+      }
+
+      // 1) ปิดงานแล้ว (EPOD)
+      if (s.closePod) {
+        return {
+          colorClass: 'st-green',
+          barClass: 'bar-green',
+          displayTime: s.closePod,
+          alertType: 'ok',
+          alertText: '-',
+          isProblem: false,
+          isCross: false
+        };
+      }
+
+      // 2) ไม่ได้ปิดงาน หรือข้ามสาขา (Cross)
+      if (isCross) {
+        return {
+          colorClass: s.checkIn ? 'st-red st-cross' : 'st-gray st-cross',
+          barClass: 'bar-red',
+          displayTime: s.checkIn || s.arriveLive || '-',
+          alertType: 'cross',
+          alertText: 'ไม่ได้ปิดงาน หรือข้ามสาขา',
+          isProblem: true,
+          isCross: true
+        };
+      }
+
+      // 3) เช็คอินแล้ว แต่ยังไม่ปิดงาน -> ตรวจว่าอยู่เกินเวลาลงสินค้าหรือไม่
+      if (s.checkIn) {
+        const ciMin = parseHHMMToMin(s.checkIn);
+        const unloadMin = Number(s.unloadMin || 60);
+        if (ciMin !== null) {
+          const stayedMin = nowMin - ciMin;
+          const overUnloadMin = stayedMin - unloadMin;
+          if (overUnloadMin >= STATE.overdueRedGraceMin) {
+            return {
+              colorClass: 'st-red',
+              barClass: 'bar-red',
+              displayTime: s.checkIn,
+              alertType: 'over_unload',
+              alertText: `อยู่สาขาเกินเวลาลงสินค้า ${formatDurationThai(overUnloadMin)}`,
+              isProblem: true,
+              isCross: false
+            };
+          }
+        }
+        return {
+          colorClass: 'st-sky',
+          barClass: 'bar-sky',
+          displayTime: s.checkIn,
+          alertType: 'in_progress',
+          alertText: '-',
+          isProblem: false,
+          isCross: false
+        };
+      }
+
+      // 4) ยังไม่เช็คอิน -> ตรวจ ETA (DK -> DI -> DG)
+      if (s.arriveLive) {
+        const etaMin = parseHHMMToMin(s.arriveLive);
+        if (etaMin !== null) {
+          const lateEtaMin = nowMin - etaMin;
+          if (lateEtaMin > STATE.etaOverdueAlertMin) {
+            return {
+              colorClass: 'st-orange',
+              barClass: 'bar-orange',
+              displayTime: s.arriveLive,
+              alertType: 'late_eta',
+              alertText: `เลยเวลาถึงสาขา มาแล้ว ${formatDurationThai(lateEtaMin)}`,
+              isProblem: true,
+              isCross: false
+            };
+          }
+        }
+        return {
+          colorClass: 'st-gray',
+          barClass: '',
+          displayTime: s.arriveLive,
+          alertType: 'waiting',
+          alertText: '-',
+          isProblem: false,
+          isCross: false
+        };
+      }
+
+      // 5) ไม่มีข้อมูลเวลาใดๆ -> No data (ไม่นับเป็น Problem)
+      return {
+        colorClass: 'st-purple',
+        barClass: 'bar-purple',
+        displayTime: 'No data',
+        alertType: 'nodata',
+        alertText: 'No data',
+        isProblem: false,
+        isCross: false
+      };
+    }
+
+    function evaluateLoadSummary(load) {
+      const stopEvals = (load.stops || []).map((_, idx) => evaluateStop(load, idx));
+      const hasStopProblem = stopEvals.some(e => e.isProblem);
+      const hasSlaProblem = (load.slaAlert1 === 'Danger' || load.slaAlert1 === 'Focus');
+      const logEntries = Object.values(load.stopLogs || {}).filter(l => l && (l.checked || l.remark || l.rootCause));
+      const hasLog = logEntries.length > 0;
+      const hasPostponed = logEntries.some(l => l.isPostponed);
+      const isComplete = load.totalStops > 0 && load.closedStops >= load.totalStops;
+      const isProblemUnchecked = !isComplete && (hasStopProblem || hasSlaProblem) && !hasLog;
+
+      return {
+        stopEvals,
+        hasStopProblem,
+        hasSlaProblem,
+        hasLog,
+        logCount: logEntries.length,
+        hasPostponed,
+        isComplete,
+        isProblemUnchecked
+      };
+    }
+
+    // =========================================================================
+    // RENDER KPI, FILTERS & MAIN TABLE
+    // =========================================================================
+    function populateFilterOptions() {
+      const dates = new Set();
+      const types = new Set();
+      const subcons = new Set();
+      STATE.loads.forEach(l => {
+        if (l.pickupDate) dates.add(l.pickupDate);
+        if (l.truckType) types.add(l.truckType);
+        if (l.subcon && l.subcon !== '-') subcons.add(l.subcon);
+      });
+
+      fillSelect('fDate', Array.from(dates).sort().reverse(), 'ทุกวันที่');
+      fillSelect('fTruckType', Array.from(types).sort(), 'ทุกประเภท');
+      fillSelect('fSubcon', Array.from(subcons).sort(), 'ทุกบริษัท');
+    }
+
+    function fillSelect(id, items, allLabel) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const prev = el.value;
+      el.innerHTML = `<option value="">${allLabel}</option>` +
+        items.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+      if (items.includes(prev)) el.value = prev;
+    }
+
+    function resetFilters() {
+      document.getElementById('fDate').value = '';
+      document.getElementById('fTruckType').value = '';
+      document.getElementById('fSla').value = '';
+      document.getElementById('fSubcon').value = '';
+      document.getElementById('fSearch').value = '';
+      STATE.kpiFilter = 'all';
+      renderAll();
+    }
+
+    function setKpiFilter(mode) {
+      STATE.kpiFilter = (STATE.kpiFilter === mode) ? 'all' : mode;
+      renderAll();
+    }
+
+    function renderAll() {
+      renderKpiCards();
+      renderTable();
+    }
+
+    function renderKpiCards() {
+      let total = STATE.loads.length;
+      let complete = 0;
+      let inProgress = 0;
+      let problemUnchecked = 0;
+      let checked = 0;
+      let postponed = 0;
+
+      STATE.loads.forEach(load => {
+        const ev = evaluateLoadSummary(load);
+        if (ev.isComplete) complete++;
+        else inProgress++;
+        if (ev.isProblemUnchecked) problemUnchecked++;
+        if (ev.hasLog) checked++;
+        if (ev.hasPostponed) postponed++;
+      });
+
+      const cards = [
+        { key: 'all', label: 'โหลดทั้งหมด', val: total, sub: 'Overall + Distance Matrix', cls: '' },
+        { key: 'problem', label: 'มีปัญหา · ยังไม่เช็ค', val: problemUnchecked, sub: 'Danger/Focus/เลยเวลา/Cross', cls: 'kpi-red' },
+        { key: 'progress', label: 'กำลังจัดส่ง', val: inProgress, sub: 'ยังไม่ปิดครบทุกสาขา', cls: 'kpi-blue' },
+        { key: 'complete', label: 'ส่งครบแล้ว', val: complete, sub: 'ปิด EPOD ครบ 100%', cls: 'kpi-green' },
+        { key: 'checked', label: 'บันทึก Remark แล้ว', val: checked, sub: 'ผูกคีย์ New load + Stop', cls: '' },
+        { key: 'postponed', label: 'มีสาขาเลื่อนส่ง', val: postponed, sub: 'ติ๊กเลื่อนส่งรายสาขา', cls: 'kpi-amber' }
+      ];
+
+      document.getElementById('kpiGrid').innerHTML = cards.map(c => `
+        <div class="kpi-card ${c.cls} ${STATE.kpiFilter === c.key ? 'active' : ''}" onclick="setKpiFilter('${c.key}')">
+          <div class="kpi-label">${c.label}</div>
+          <div class="kpi-value">${c.val}</div>
+          <div class="kpi-sub">${c.sub}</div>
+        </div>
+      `).join('');
+    }
+
+    function buildTableHeader() {
+      const cols = [
+        { label: 'LDT', cls: 'col-sticky-0' },
+        { label: 'SLA', cls: 'col-sticky-1' },
+        { label: 'ทะเบียน', cls: 'col-sticky-2' },
+        { label: 'ประเภท', cls: 'col-sticky-3' },
+        { label: 'บริษัท', cls: 'col-sticky-4' },
+        { label: 'พขร.', cls: 'col-sticky-5' },
+        { label: 'จังหวัดส่ง', cls: 'col-sticky-6' },
+        { label: 'สถานะ', cls: 'col-sticky-7' },
+        { label: 'SLA Alert', cls: 'col-sticky-8' },
+        { label: 'Remark', cls: 'col-sticky-9' }
+      ];
+
+      const sortArrow = STATE.sortDcDir === 'asc' ? ' ▲' : (STATE.sortDcDir === 'desc' ? ' ▼' : ' ⇅');
+      let html = cols.map(c => `<th class="${c.cls}">${c.label}</th>`).join('');
+      html += `<th class="sortable" onclick="toggleSortDc()" title="คลิกเพื่อเรียงเวลาออกคลัง DC2">DC2${sortArrow}</th>`;
+      for (let i = 1; i <= 18; i++) {
+        html += `<th>${i}</th>`;
+      }
+      document.getElementById('tableHeadRow').innerHTML = html;
+    }
+
+    function toggleSortDc() {
+      if (STATE.sortDcDir === 'none') STATE.sortDcDir = 'asc';
+      else if (STATE.sortDcDir === 'asc') STATE.sortDcDir = 'desc';
+      else STATE.sortDcDir = 'none';
+      buildTableHeader();
+      renderTable();
+    }
+
+    function getFilteredLoads() {
+      const fDate = document.getElementById('fDate').value;
+      const fType = document.getElementById('fTruckType').value;
+      const fSla = document.getElementById('fSla').value;
+      const fSub = document.getElementById('fSubcon').value;
+      const q = (document.getElementById('fSearch').value || '').trim().toLowerCase();
+
+      let list = STATE.loads.filter(load => {
+        if (fDate && load.pickupDate !== fDate) return false;
+        if (fType && load.truckType !== fType) return false;
+        if (fSla && load.slaAlert1 !== fSla) return false;
+        if (fSub && load.subcon !== fSub) return false;
+
+        const ev = evaluateLoadSummary(load);
+        if (STATE.kpiFilter === 'problem' && !ev.isProblemUnchecked) return false;
+        if (STATE.kpiFilter === 'progress' && ev.isComplete) return false;
+        if (STATE.kpiFilter === 'complete' && !ev.isComplete) return false;
+        if (STATE.kpiFilter === 'checked' && !ev.hasLog) return false;
+        if (STATE.kpiFilter === 'postponed' && !ev.hasPostponed) return false;
+
+        if (q) {
+          const hay = [
+            load.ldt, load.newLoad, load.plate, load.driver, load.subcon, load.province,
+            ...(load.stops || []).map(s => `${s.code} ${s.name} ${s.newLoadStop}`)
+          ].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (STATE.sortDcDir !== 'none') {
+        list = list.slice().sort((a, b) => {
+          const ma = parseHHMMToMin(a.dcActualFinish);
+          const mb = parseHHMMToMin(b.dcActualFinish);
+          if (ma === null && mb === null) return 0;
+          if (ma === null) return 1;
+          if (mb === null) return -1;
+          return STATE.sortDcDir === 'asc' ? (ma - mb) : (mb - ma);
+        });
+      }
+      return list;
+    }
+
+    function renderTable() {
+      const rows = getFilteredLoads();
+      document.getElementById('tableCountInfo').textContent = `แสดง ${rows.length} / ${STATE.loads.length} โหลด`;
+
+      if (!rows.length) {
+        document.getElementById('tableBody').innerHTML = `
+          <tr><td colspan="29" style="padding:28px; color:#64748b;">ไม่พบข้อมูลโหลดตามเงื่อนไขที่เลือก</td></tr>
+        `;
+        return;
+      }
+
+      const html = rows.map(load => {
+        const ev = evaluateLoadSummary(load);
+        const slaClass = load.slaAlert1 === 'Danger' ? 'b-danger'
+          : (load.slaAlert1 === 'Focus' ? 'b-focus'
+          : (load.slaAlert1 === 'OK' ? 'b-ok' : 'b-nodata'));
+
+        let stopCells = '';
+        for (let i = 0; i < 18; i++) {
+          const s = (load.stops || [])[i];
+          if (!s) {
+            stopCells += `<td class="stop-cell stop-empty">-</td>`;
+            continue;
+          }
+          const se = ev.stopEvals[i];
+          const apiDot = s.epodSource === 'API' ? '<span class="api-dot" title="EPOD ล่าสุดจาก delivery_confirmation_report"></span>' : '';
+          const tip = `${s.stopNo}. ${s.code} ${s.name}\nNew load+Stop: ${s.newLoadStop}\nETA: ${s.arriveLive || '-'} | Check-in: ${s.checkIn || '-'} | EPOD: ${s.epodFull || '-'}\nAlert: ${se.alertText}`;
+          stopCells += `
+            <td class="stop-cell" title="${escapeHtml(tip)}" onclick="openTruckDetail('${escapeJs(load.ldt)}', '${escapeJs(s.newLoadStop)}')">
+              <div class="stop-box ${se.colorClass}">${escapeHtml(se.displayTime)}${apiDot}</div>
+            </td>
+          `;
+        }
+
+        const remarkBtnLabel = ev.hasLog ? `✎ ${ev.logCount}` : '✎';
+        return `
+          <tr>
+            <td class="col-sticky-0">
+              <span class="ldt-link" onclick="openTruckDetail('${escapeJs(load.ldt)}')">${escapeHtml(load.ldt)}</span>
+            </td>
+            <td class="col-sticky-1">${escapeHtml(load.slaType)}</td>
+            <td class="col-sticky-2"><b>${escapeHtml(load.plate)}</b></td>
+            <td class="col-sticky-3">${escapeHtml(load.truckType)}</td>
+            <td class="col-sticky-4">${escapeHtml(load.subcon)}</td>
+            <td class="col-sticky-5">${escapeHtml(load.driver)}</td>
+            <td class="col-sticky-6">${escapeHtml(load.province)}</td>
+            <td class="col-sticky-7"><b>${load.closedStops}/${load.totalStops}</b></td>
+            <td class="col-sticky-8"><span class="badge ${slaClass}">${escapeHtml(load.slaAlert1)}</span></td>
+            <td class="col-sticky-9">
+              <button class="remark-btn ${ev.hasLog ? 'has-log' : ''}" onclick="openTruckDetail('${escapeJs(load.ldt)}')">${remarkBtnLabel}</button>
+            </td>
+            <td><b>${escapeHtml(load.dcActualFinish || '-')}</b></td>
+            ${stopCells}
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('tableBody').innerHTML = html;
+    }
+
+    // =========================================================================
+    // TRUCK DETAIL & REMARK (KEY = New load + Stop)
+    // =========================================================================
+    function openTruckDetail(ldt, preferredStopKey) {
+      const load = STATE.loads.find(l => l.ldt === ldt);
+      if (!load) return;
+      STATE.activeLdt = ldt;
+
+      if (preferredStopKey) {
+        STATE.activeStopKey = preferredStopKey;
+      } else {
+        const ev = evaluateLoadSummary(load);
+        const firstProbIdx = ev.stopEvals.findIndex(e => e.isProblem);
+        const targetStop = (firstProbIdx >= 0 ? load.stops[firstProbIdx] : (load.stops[0] || null));
+        STATE.activeStopKey = targetStop ? targetStop.newLoadStop : null;
+      }
+
+      renderDetailModalContent();
+      document.getElementById('detailModal').classList.add('open');
+    }
+
+    function renderDetailModalContent() {
+      const load = STATE.loads.find(l => l.ldt === STATE.activeLdt);
+      if (!load) return;
+
+      document.getElementById('detailTitle').textContent = `Truck Detail — ${load.ldt} (${load.closedStops}/${load.totalStops} สาขา)`;
+      document.getElementById('detailSummary').innerHTML = `
+        <span><b>ทะเบียน:</b> ${escapeHtml(load.plate)} (${escapeHtml(load.truckType)})</span>
+        <span><b>บริษัท:</b> ${escapeHtml(load.subcon)}</span>
+        <span><b>พขร.:</b> ${escapeHtml(load.driver)} (${escapeHtml(load.tel)})</span>
+        <span><b>จังหวัด:</b> ${escapeHtml(load.province)}</span>
+        <span><b>วันที่รับงาน:</b> ${escapeHtml(load.pickupDate)}</span>
+        <span><b>ออกคลัง DC2 (Col T):</b> ${escapeHtml(load.dcActualFinish || '-')}</span>
+        <span><b>SLA:</b> ${escapeHtml(load.slaType)} (${escapeHtml(load.slaAlert1)})</span>
+      `;
+
+      const ev = evaluateLoadSummary(load);
+      const stopsHtml = (load.stops || []).map((s, idx) => {
+        const se = ev.stopEvals[idx];
+        const isSel = s.newLoadStop === STATE.activeStopKey;
+        const log = (load.stopLogs || {})[s.newLoadStop];
+        const alertCls = (se.alertType === 'over_unload' || se.alertType === 'cross')
+          ? 'alert-text-red'
+          : (se.alertType === 'late_eta' ? 'alert-text-orange' : 'alert-text-muted');
+
+        const epodBadge = s.epodSource === 'API'
+          ? '<span class="api-tag">API ล่าสุด</span>'
+          : (s.epodSource === 'DM' ? '<span class="api-tag" style="background:#e2e8f0;color:#334155;">DM Col BZ</span>' : '');
+
+        const logBadge = log && (log.checked || log.remark)
+          ? '<span class="badge b-ok">มี Remark</span>'
+          : '';
+
+        return `
+          <div class="stop-card ${se.barClass} ${isSel ? 'selected' : ''}" onclick="selectDetailStop('${escapeJs(s.newLoadStop)}')">
+            <div class="stop-card-head">
+              <div>
+                <span class="stop-title">${s.stopNo}. ${escapeHtml(s.code)} — ${escapeHtml(s.name)}</span>
+                <span class="stop-key-tag">${escapeHtml(s.newLoadStop)}</span>
+              </div>
+              <div>${logBadge}</div>
+            </div>
+            <div class="kv-row">
+              <div class="kv-label">Time arrive store plan :</div>
+              <div>${escapeHtml(s.arriveLive || '-')} <span style="color:#64748b;">(DK: ${escapeHtml(s.baomoveArrive || '-')} · DI: ${escapeHtml(s.actualDcArrive || '-')} · DG: ${escapeHtml(s.planTime || '-')})</span></div>
+            </div>
+            <div class="kv-row">
+              <div class="kv-label">Time depart store :</div>
+              <div>${escapeHtml(s.departLive || '-')} <span style="color:#64748b;">(เวลาลงของเกณฑ์ ${s.unloadMin} นาที)</span></div>
+            </div>
+            <div class="kv-row">
+              <div class="kv-label">Time check in :</div>
+              <div>${escapeHtml(s.checkInFull || s.checkIn || '-')}</div>
+            </div>
+            <div class="kv-row">
+              <div class="kv-label">Timestamp (EPOD) :</div>
+              <div><b>${escapeHtml(s.epodFull || s.closePod || '-')}</b> ${epodBadge}</div>
+            </div>
+            <div class="kv-row">
+              <div class="kv-label">Alert :</div>
+              <div class="${alertCls}">${escapeHtml(se.alertText)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('detailStopsList').innerHTML = stopsHtml || '<div style="color:#64748b;">ไม่พบรายการสาขา</div>';
+      syncRemarkPanel();
+    }
+
+    function selectDetailStop(newLoadStop) {
+      STATE.activeStopKey = newLoadStop;
+      renderDetailModalContent();
+    }
+
+    function syncRemarkPanel() {
+      const load = STATE.loads.find(l => l.ldt === STATE.activeLdt);
+      const stop = load && (load.stops || []).find(s => s.newLoadStop === STATE.activeStopKey);
+      if (!stop) return;
+
+      const log = (load.stopLogs || {})[stop.newLoadStop] || null;
+      document.getElementById('rmStoreHeader').textContent = `${stop.stopNo}. ${stop.code} — ${stop.name}`;
+      document.getElementById('rmKeyDisplay').textContent = `New load + Stop: ${stop.newLoadStop}`;
+
+      setRemarkStatus(log && log.status ? log.status : 'Pass');
+      document.getElementById('rmRootCause').value = (log && log.rootCause) ? log.rootCause : '';
+      document.getElementById('rmPostponed').checked = !!(log && log.isPostponed);
+      document.getElementById('rmText').value = (log && log.remark) ? log.remark : '';
+      document.getElementById('rmSavedMeta').textContent = log && log.checkingTime
+        ? `บันทึกล่าสุด: ${log.checkingTime}${log.updatedBy ? ' โดย ' + log.updatedBy : ''}`
+        : 'ยังไม่เคยบันทึก Remark สำหรับจุดส่งนี้';
+    }
+
+    function setRemarkStatus(status) {
+      STATE.remarkStatus = status;
+      document.getElementById('btnStatusPass').className = 'radio-btn' + (status === 'Pass' ? ' active-pass' : '');
+      document.getElementById('btnStatusFail').className = 'radio-btn' + (status === 'Not-Pass' ? ' active-fail' : '');
+    }
+
+    async function submitRemark(isClear) {
+      const load = STATE.loads.find(l => l.ldt === STATE.activeLdt);
+      const stop = load && (load.stops || []).find(s => s.newLoadStop === STATE.activeStopKey);
+      if (!load || !stop) return;
+
+      const btnSave = document.getElementById('btnSaveRemark');
+      const btnClear = document.getElementById('btnClearRemark');
+      btnSave.disabled = true;
+      btnClear.disabled = true;
+
+      const payload = {
+        action: 'saveDailyLog',
+        newLoadStop: stop.newLoadStop,
+        pickupDate: load.pickupDate,
+        ldt: load.ldt,
+        storeCode: stop.code,
+        storeName: stop.name,
+        plate: load.plate,
+        driver: load.driver,
+        status: STATE.remarkStatus,
+        rootCause: document.getElementById('rmRootCause').value,
+        isPostponed: document.getElementById('rmPostponed').checked,
+        remark: document.getElementById('rmText').value.trim(),
+        clear: !!isClear
+      };
+
+      try {
+        let res;
+        if (STATE.isGasHosted) {
+          res = await new Promise((resolve, reject) => {
+            google.script.run
+              .withSuccessHandler(resolve)
+              .withFailureHandler(reject)
+              .saveDailyLog(payload);
+          });
+        } else if (STATE.apiUrl) {
+          const resp = await fetch(STATE.apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          res = await resp.json();
+        } else {
+          // โหมดทดสอบ: เก็บลง localStorage แบบเขียนทับคีย์ New load + Stop
+          const demoLogs = JSON.parse(localStorage.getItem(STORAGE_KEY_DEMO_LOGS) || '{}');
+          if (isClear) {
+            delete demoLogs[stop.newLoadStop];
+            res = { success: true, log: null };
+          } else {
+            const nowStr = new Intl.DateTimeFormat('en-GB', {
+              timeZone: 'Asia/Bangkok', day: '2-digit', month: '2-digit', year: 'numeric',
+              hour: '2-digit', minute: '2-digit', hour12: false
+            }).format(new Date()).replace(',', '');
+            demoLogs[stop.newLoadStop] = {
+              checked: true,
+              status: payload.status,
+              rootCause: payload.rootCause,
+              isPostponed: payload.isPostponed,
+              remark: payload.remark,
+              checkingTime: nowStr,
+              updatedBy: 'Demo User'
+            };
+            res = { success: true, log: demoLogs[stop.newLoadStop] };
+          }
+          localStorage.setItem(STORAGE_KEY_DEMO_LOGS, JSON.stringify(demoLogs));
+        }
+
+        if (!res || !res.success) {
+          throw new Error((res && res.error) || 'บันทึกไม่สำเร็จ');
+        }
+
+        if (res.dataHash) STATE.dataHash = res.dataHash;
+        if (!load.stopLogs) load.stopLogs = {};
+        if (isClear || !res.log) {
+          delete load.stopLogs[stop.newLoadStop];
+          showToast('ล้าง Remark ของ ' + stop.newLoadStop + ' แล้ว', 'info');
+        } else {
+          load.stopLogs[stop.newLoadStop] = res.log;
+          showToast('บันทึก Remark (เขียนทับ) สำเร็จ: ' + stop.newLoadStop, 'success');
+        }
+
+        renderAll();
+        renderDetailModalContent();
+      } catch (err) {
+        showToast('บันทึก Remark ไม่สำเร็จ: ' + err.message, 'error');
+      } finally {
+        btnSave.disabled = false;
+        btnClear.disabled = false;
+      }
+    }
+
+    // =========================================================================
+    // UPDATE EPOD POPUP (MULTI-DAY BAOMOVE API)
+    // =========================================================================
+    function initDefaultEpodDates() {
+      const today = getBangkokTodayISO();
+      document.getElementById('epodStartDate').value = today;
+      document.getElementById('epodEndDate').value = today;
+      updateEpodPreviewText();
+    }
+
+    function openEpodModal() {
+      updateEpodPreviewText();
+      document.getElementById('epodModal').classList.add('open');
+    }
+
+    function enumerateDatesISO(startISO, endISO) {
+      if (!startISO || !endISO) return [];
+      const s = new Date(startISO + 'T00:00:00Z');
+      const e = new Date(endISO + 'T00:00:00Z');
+      if (isNaN(s) || isNaN(e) || s > e) return [];
+      const out = [];
+      const cur = new Date(s.getTime());
+      while (cur <= e && out.length < 31) {
+        const dd = String(cur.getUTCDate()).padStart(2, '0');
+        const mm = String(cur.getUTCMonth() + 1).padStart(2, '0');
+        const yyyy = cur.getUTCFullYear();
+        out.push(`${dd}-${mm}-${yyyy}`);
+        cur.setUTCDate(cur.getUTCDate() + 1);
+      }
+      return out;
+    }
+
+    function updateEpodPreviewText() {
+      const start = document.getElementById('epodStartDate').value;
+      const end = document.getElementById('epodEndDate').value;
+      const preview = document.getElementById('epodRangePreview');
+      const dates = enumerateDatesISO(start, end);
+
+      if (!dates.length) {
+        preview.innerHTML = '<span style="color:#b91c1c; font-weight:600;">กรุณาเลือกวันที่สิ้นสุดให้มากกว่าหรือเท่ากับวันที่เริ่มต้น</span>';
+        return;
+      }
+      preview.innerHTML = `จะดาวน์โหลดทั้งหมด <b>${dates.length} รอบ</b> (ต่อท้ายชีทโดยไม่ซ้ำหัวตาราง):<br><span style="color:#475569;">${dates.join(' ➔ ')}</span>`;
+    }
+
+    async function runUpdateEpod() {
+      const start = document.getElementById('epodStartDate').value;
+      const end = document.getElementById('epodEndDate').value;
+      const dates = enumerateDatesISO(start, end);
+      if (!dates.length) {
+        showToast('ช่วงวันที่ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btnRunEpod');
+      const oldText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = `กำลังดึงข้อมูล (${dates.length} รอบ)...`;
+
+      try {
+        let res;
+        if (STATE.isGasHosted) {
+          res = await new Promise((resolve, reject) => {
+            google.script.run
+              .withSuccessHandler(resolve)
+              .withFailureHandler(reject)
+              .syncDeliveryConfirmationReport(start, end);
+          });
+        } else if (STATE.apiUrl) {
+          const resp = await fetch(STATE.apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'updateEpod',
+              startDate: start,
+              endDate: end
+            })
+          });
+          res = await resp.json();
+        } else {
+          // โหมดทดสอบ: จำลองการเทียบ 5/12/2026 08:20 (DM) กับ 05/12/2026,09:01:28 (API)
+          await new Promise(r => setTimeout(r, 600));
+          applyDemoEpodOverride();
+          res = { success: true, daysProcessed: dates.length, totalRowsAppended: dates.length * 12 };
+        }
+
+        if (!res || !res.success) {
+          throw new Error((res && res.error) || 'อัปเดต EPOD ไม่สำเร็จ');
+        }
+
+        closeModal('epodModal');
+        showToast(`Update EPOD สำเร็จ (${res.daysProcessed} รอบ · เพิ่ม ${res.totalRowsAppended} แถว)`, 'success');
+
+        if (!STATE.isDemoMode) {
+          await fetchDataFromBackend(true);
+        } else {
+          renderAll();
+          if (STATE.activeLdt) renderDetailModalContent();
+        }
+      } catch (err) {
+        showToast('Update EPOD ล้มเหลว: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
+    }
+
+    // =========================================================================
+    // EXPORT EXCEL (18 COLUMNS · 1 ROW = 1 STOP INCLUDING DC2)
+    // =========================================================================
+    function exportToExcel() {
+      const loads = getFilteredLoads();
+      if (!loads.length) {
+        showToast('ไม่มีข้อมูลสำหรับส่งออก Excel', 'error');
+        return;
+      }
+
+      const exportHHmm = getBangkokHHmmCompact();
+      const headers = [
+        'New Load',               // 1 (ref + เวลา export เช่น DC2-01-355-2236)
+        'New load + Stop',        // 2 (คีย์จาก Distance Matrix Col AT)
+        'วันที่เข้ารับงาน',          // 3
+        'LDT',                    // 4
+        'SLA',                    // 5
+        'ทะเบียน',                 // 6
+        'ประเภทรถ',                // 7
+        'บริษัท',                  // 8
+        'พขร.',                   // 9
+        'จังหวัดส่ง',               // 10
+        'ลำดับจุด',                // 11
+        'รหัสสาขา',                // 12
+        'ชื่อสาขา',                 // 13
+        'Time arrive store plan', // 14
+        'Time check in',          // 15
+        'Timestamp (EPOD)',       // 16
+        'Alert',                  // 17
+        'Remark'                  // 18 (รวมสถานะ/สาเหตุ/เลื่อนส่ง/Remark ล่าสุด)
+      ];
+
+      const rows = [headers];
+
+      loads.forEach(load => {
+        const newLoadWithTime = `${load.newLoad}-${exportHHmm}`;
+        // แถว DC2 (ต้นทาง)
+        rows.push([
+          newLoadWithTime,
+          load.dcNewLoadStop || `${load.newLoad}-0`,
+          load.pickupDate,
+          load.ldt,
+          load.slaType,
+          load.plate,
+          load.truckType,
+          load.subcon,
+          load.driver,
+          load.province,
+          0,
+          load.dcCode || 'DC2',
+          'คลังต้นทาง DC2',
+          '',
+          '',
+          load.dcActualFinish || '',
+          load.slaAlert1 || '',
+          ''
+        ]);
+
+        // แถวสาขา 1..N
+        const ev = evaluateLoadSummary(load);
+        (load.stops || []).forEach((s, idx) => {
+          const se = ev.stopEvals[idx];
+          const log = (load.stopLogs || {})[s.newLoadStop];
+          let remarkCombined = '';
+          if (log) {
+            const parts = [];
+            if (log.status) parts.push(`[${log.status}]`);
+            if (log.isPostponed) parts.push('[เลื่อนส่ง]');
+            if (log.rootCause) parts.push(log.rootCause);
+            if (log.remark) parts.push(log.remark);
+            remarkCombined = parts.join(' ');
+          }
+
+          rows.push([
+            newLoadWithTime,
+            s.newLoadStop,
+            load.pickupDate,
+            load.ldt,
+            load.slaType,
+            load.plate,
+            load.truckType,
+            load.subcon,
+            load.driver,
+            load.province,
+            s.stopNo,
+            s.code,
+            s.name,
+            s.arriveLive || '',
+            s.checkInFull || s.checkIn || '',
+            s.epodFull || s.closePod || '',
+            se.alertText === '-' ? '' : se.alertText,
+            remarkCombined
+          ]);
+        });
+      });
+
+      const fileStamp = getBangkokTodayISO() + '_' + exportHHmm;
+      if (typeof XLSX !== 'undefined') {
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'DC2_Control_Tower');
+        XLSX.writeFile(wb, `DC2_Control_Tower_${fileStamp}.xlsx`);
+        showToast(`ส่งออก Excel สำเร็จ (${rows.length - 1} แถว · 18 คอลัมน์)`, 'success');
+      } else {
+        // Fallback CSV (UTF-8 BOM)
+        const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `DC2_Control_Tower_${fileStamp}.csv`;
+        a.click();
+        showToast('ส่งออก CSV สำเร็จ (18 คอลัมน์)', 'success');
+      }
+    }
+
+    // =========================================================================
+    // API CONFIG & MODAL HELPERS
+    // =========================================================================
+    function openApiConfigModal() {
+      document.getElementById('gasUrlInput').value = STATE.apiUrl || '';
+      document.getElementById('apiConfigModal').classList.add('open');
+    }
+
+    function saveApiConfig() {
+      const val = (document.getElementById('gasUrlInput').value || '').trim();
+      STATE.apiUrl = val;
+      if (val) localStorage.setItem(STORAGE_KEY_URL, val);
+      else localStorage.removeItem(STORAGE_KEY_URL);
+      closeModal('apiConfigModal');
+      STATE.dataHash = '';
+      fetchDataFromBackend(true);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+      if (id === 'detailModal') {
+        STATE.activeLdt = null;
+        STATE.activeStopKey = null;
+      }
+    }
+
+    function showToast(msg, type) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast show ' + (type || '');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.className = 'toast'; }, 3400);
+    }
+
+    function escapeHtml(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeJs(s) {
+      return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    // =========================================================================
+    // DEMO MODE DATA (สำหรับทดลองกดดูหน้าจอ, Update EPOD, Remark และ Export)
+    // =========================================================================
+    function buildDemoPayload() {
+      const today = getBangkokTodayISO();
+      const savedDemoLogs = JSON.parse(localStorage.getItem(STORAGE_KEY_DEMO_LOGS) || '{}');
+
+      const demoLoads = [
+        {
+          origIdx: 1,
+          pickupDate: today,
+          newLoad: 'DC2-05-101',
+          dcNewLoadStop: 'DC2-05-101-0',
+          ldt: 'LDT123456789',
+          slaType: 'D+0',
+          plate: '71-8842',
+          truckType: '6W',
+          subcon: 'TDM-RCP',
+          tel: '089-123-4567',
+          driver: 'สมชาย ใจดี',
+          province: 'ชลบุรี',
+          slaAlert1: 'Focus',
+          dcCode: 'DC2',
+          dcActualFinish: '06:45',
+          totalStops: 3,
+          closedStops: 1,
+          stops: [
+            {
+              stopNo: 1,
+              newLoadStop: 'DC2-05-101-1',
+              code: '1234',
+              name: 'เทสๆ สาขา 1',
+              unloadMin: 45,
+              planTime: '08:00',
+              actualDcArrive: '08:10',
+              baomoveArrive: '08:10',
+              arriveLive: '08:10',
+              departLive: '08:55',
+              checkIn: '08:05',
+              checkInFull: '5/12/2026 08:05',
+              closePod: '08:20',
+              epodFull: '5/12/2026 08:20',
+              epodSource: 'DM'
+            },
+            {
+              stopNo: 2,
+              newLoadStop: 'DC2-05-101-2',
+              code: '1571',
+              name: 'ตลาดหนองมน',
+              unloadMin: 50,
+              planTime: '09:30',
+              actualDcArrive: '09:40',
+              baomoveArrive: '09:45',
+              arriveLive: '09:45',
+              departLive: '10:35',
+              checkIn: '09:50',
+              checkInFull: '5/12/2026 09:50',
+              closePod: '',
+              epodFull: '',
+              epodSource: ''
+            },
+            {
+              stopNo: 3,
+              newLoadStop: 'DC2-05-101-3',
+              code: '1581',
+              name: 'บางแสนสาย 2',
+              unloadMin: 40,
+              planTime: '11:00',
+              actualDcArrive: '11:15',
+              baomoveArrive: '11:20',
+              arriveLive: '11:20',
+              departLive: '12:00',
+              checkIn: '',
+              checkInFull: '',
+              closePod: '',
+              epodFull: '',
+              epodSource: ''
+            }
+          ],
+          stopLogs: {}
+        },
+        {
+          origIdx: 2,
+          pickupDate: today,
+          newLoad: 'DC2-05-204',
+          dcNewLoadStop: 'DC2-05-204-0',
+          ldt: 'LDT987654321',
+          slaType: 'D+1',
+          plate: '70-4519',
+          truckType: '4WJ',
+          subcon: 'TDM-TPJ',
+          tel: '092-555-8811',
+          driver: 'นพรัตน์ จันทา',
+          province: 'ระยอง',
+          slaAlert1: 'Danger',
+          dcCode: 'DC2',
+          dcActualFinish: '07:15',
+          totalStops: 2,
+          closedStops: 0,
+          stops: [
+            {
+              stopNo: 1,
+              newLoadStop: 'DC2-05-204-1',
+              code: '2011',
+              name: 'มาบตาพุด',
+              unloadMin: 45,
+              planTime: '09:00',
+              actualDcArrive: '09:10',
+              baomoveArrive: '09:15',
+              arriveLive: '09:15',
+              departLive: '10:00',
+              checkIn: '09:20',
+              checkInFull: '5/12/2026 09:20',
+              closePod: '',
+              epodFull: '',
+              epodSource: ''
+            },
+            {
+              stopNo: 2,
+              newLoadStop: 'DC2-05-204-2',
+              code: '2055',
+              name: 'บ้านฉาง',
+              unloadMin: 45,
+              planTime: '10:30',
+              actualDcArrive: '10:45',
+              baomoveArrive: '10:50',
+              arriveLive: '10:50',
+              departLive: '11:35',
+              checkIn: '11:10',
+              checkInFull: '5/12/2026 11:10',
+              closePod: '',
+              epodFull: '',
+              epodSource: ''
+            }
+          ],
+          stopLogs: {}
+        }
+      ];
+
+      demoLoads.forEach(l => {
+        l.stops.forEach(s => {
+          if (savedDemoLogs[s.newLoadStop]) {
+            l.stopLogs[s.newLoadStop] = savedDemoLogs[s.newLoadStop];
+          }
+        });
+      });
+
+      return {
+        success: true,
+        dataHash: 'demo-v2',
+        serverDateISO: today,
+        overdueRedGraceMin: 30,
+        etaOverdueAlertMin: 60,
+        loads: demoLoads
+      };
+    }
+
+    function applyDemoEpodOverride() {
+      const targetLoad = STATE.loads.find(l => l.ldt === 'LDT123456789');
+      if (!targetLoad) return;
+      const st1 = targetLoad.stops.find(s => s.code === '1234');
+      if (st1) {
+        // จำลองการแปลง 05/12/2026,09:01:28 -> 5/12/2026 09:01 และเลือกเพราะใหม่กว่า 5/12/2026 08:20
+        st1.epodFull = '5/12/2026 09:01';
+        st1.closePod = '09:01';
+        st1.epodSource = 'API';
+      }
+      const st2 = targetLoad.stops.find(s => s.code === '1571');
+      if (st2 && !st2.closePod) {
+        st2.epodFull = '5/12/2026 10:42';
+        st2.closePod = '10:42';
+        st2.epodSource = 'API';
+        targetLoad.closedStops = targetLoad.stops.filter(s => !!s.closePod).length;
+      }
+    }
+  </script>
+</body>
+</html>
