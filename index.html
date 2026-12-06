@@ -764,7 +764,6 @@
       serverTime: '',
       loads: [],
       kpiFilter: 'all',
-      sortDcDir: 'none', // 'none' | 'asc' | 'desc'
       activeLdt: null,
       activeStopKey: null,
       remarkStatus: '',
@@ -877,6 +876,42 @@
       const m = String(hhmm).trim().match(/^(\d{1,2}):(\d{2})$/);
       if (!m) return null;
       return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
+    }
+
+    function parseDcDepartTimestamp(load) {
+      const full = String(load.dcDepartFull || '').trim();
+      if (full && full !== '-') {
+        const m = full.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+        if (m) {
+          let d = parseInt(m[1], 10);
+          let mo = parseInt(m[2], 10);
+          let y = parseInt(m[3], 10);
+          if (y < 100) y += 2000;
+          if (y > 2400) y -= 543;
+          const hh = m[4] !== undefined ? parseInt(m[4], 10) : 0;
+          const mi = m[5] !== undefined ? parseInt(m[5], 10) : 0;
+          const ss = m[6] !== undefined ? parseInt(m[6], 10) : 0;
+          return Date.UTC(y, mo - 1, d, hh, mi, ss);
+        }
+        const iso = full.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:[T\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+        if (iso) {
+          let y = parseInt(iso[1], 10);
+          if (y > 2400) y -= 543;
+          const mo = parseInt(iso[2], 10);
+          const d = parseInt(iso[3], 10);
+          const hh = iso[4] !== undefined ? parseInt(iso[4], 10) : 0;
+          const mi = iso[5] !== undefined ? parseInt(iso[5], 10) : 0;
+          const ss = iso[6] !== undefined ? parseInt(iso[6], 10) : 0;
+          return Date.UTC(y, mo - 1, d, hh, mi, ss);
+        }
+      }
+
+      const hm = parseHHMMToMin(load.dcActualFinish);
+      if (hm !== null) {
+        const baseDayMs = parseDDMMYYYYToTime(load.pickupDate);
+        return (baseDayMs || 0) + hm * 60000;
+      }
+      return null;
     }
 
     // =========================================================================
@@ -1321,21 +1356,12 @@
         { label: 'Remark', cls: 'col-sticky-9' }
       ];
 
-      const sortArrow = STATE.sortDcDir === 'asc' ? ' ▲' : (STATE.sortDcDir === 'desc' ? ' ▼' : ' ⇅');
       let html = cols.map(c => `<th class="${c.cls}">${c.label}</th>`).join('');
-      html += `<th class="sortable" onclick="toggleSortDc()" title="คลิกเพื่อเรียงเวลาออกคลัง DC2">DC2${sortArrow}</th>`;
+      html += `<th>DC2</th>`;
       for (let i = 1; i <= 18; i++) {
         html += `<th>${i}</th>`;
       }
       document.getElementById('tableHeadRow').innerHTML = html;
-    }
-
-    function toggleSortDc() {
-      if (STATE.sortDcDir === 'none') STATE.sortDcDir = 'asc';
-      else if (STATE.sortDcDir === 'asc') STATE.sortDcDir = 'desc';
-      else STATE.sortDcDir = 'none';
-      buildTableHeader();
-      renderTable();
     }
 
     function getFilteredLoads() {
@@ -1345,7 +1371,7 @@
       const fSub = document.getElementById('fSubcon').value;
       const q = (document.getElementById('fSearch').value || '').trim().toLowerCase();
 
-      let list = STATE.loads.filter(load => {
+      const list = STATE.loads.filter(load => {
         if (fDate && load.pickupDate !== fDate) return false;
         if (fType && load.truckType !== fType) return false;
         if (fSla && load.slaAlert1 !== fSla) return false;
@@ -1368,17 +1394,20 @@
         return true;
       });
 
-      if (STATE.sortDcDir !== 'none') {
-        list = list.slice().sort((a, b) => {
-          const ma = parseHHMMToMin(a.dcActualFinish);
-          const mb = parseHHMMToMin(b.dcActualFinish);
-          if (ma === null && mb === null) return 0;
-          if (ma === null) return 1;
-          if (mb === null) return -1;
-          return STATE.sortDcDir === 'asc' ? (ma - mb) : (mb - ma);
-        });
-      }
-      return list;
+      // เรียงลำดับอัตโนมัติ: 1) ยังส่งไม่ครบอยู่ด้านบน / ส่งครบแล้วดันลงล่างสุด  2) เรียงตามวันที่ + เวลาออกคลัง DC2 น้อยไปมาก
+      return list.slice().sort((a, b) => {
+        const doneA = (a.totalStops > 0 && a.closedStops >= a.totalStops) ? 1 : 0;
+        const doneB = (b.totalStops > 0 && b.closedStops >= b.totalStops) ? 1 : 0;
+        if (doneA !== doneB) return doneA - doneB;
+
+        const ta = parseDcDepartTimestamp(a);
+        const tb = parseDcDepartTimestamp(b);
+        if (ta === null && tb === null) return (a.origIdx || 0) - (b.origIdx || 0);
+        if (ta === null) return 1;
+        if (tb === null) return -1;
+        if (ta !== tb) return ta - tb;
+        return (a.origIdx || 0) - (b.origIdx || 0);
+      });
     }
 
     function renderTable() {
@@ -1787,7 +1816,7 @@
         STATE.activeLdt = null;
         STATE.activeStopKey = null;
       }
-    }
+    
 
     function showToast(msg, type) {
       const el = document.getElementById('toast');
