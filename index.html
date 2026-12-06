@@ -139,32 +139,80 @@
       max-width: 100%;
     }
 
-    /* KPI Strip */
+    /* KPI Strip (5 Cards — รวม 3 กลุ่มไว้ในการ์ดงานที่ต้องติดตาม) */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
+      gap: 9px;
       margin-bottom: 12px;
+    }
+    @media (min-width: 1024px) {
+      .kpi-grid {
+        grid-template-columns: 1fr 2.4fr 1fr 1fr 1fr;
+      }
     }
     .kpi-card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px 12px;
+      padding: 9px 11px;
       cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
       transition: border-color 0.15s, box-shadow 0.15s;
     }
     .kpi-card:hover { border-color: #94a3b8; }
     .kpi-card.active {
       border-color: #0d9488;
-      box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.18);
+      box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.2);
     }
-    .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; }
-    .kpi-value { font-size: 22px; font-weight: 700; margin-top: 2px; line-height: 1.2; }
+    .kpi-label { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .kpi-sub { font-size: 10px; color: #94a3b8; margin-top: 2px; }
+    .kpi-value { font-size: 22px; font-weight: 700; margin-top: 2px; line-height: 1.15; }
     .kpi-red .kpi-value { color: #dc2626; }
+    .kpi-red { border-left: 3px solid #dc2626; }
     .kpi-green .kpi-value { color: #16a34a; }
     .kpi-blue .kpi-value { color: #2563eb; }
-    .kpi-amber .kpi-value { color: #d97706; }
+    .kpi-purple .kpi-value { color: #7c3aed; }
+
+    /* Sub-pills inside งานที่ต้องติดตาม */
+    .kpi-followup-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .kpi-sub-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .kpi-sub-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .sub-pill-red { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+    .sub-pill-red:hover { background: #fee2e2; }
+    .sub-pill-red.active { background: #dc2626; color: #fff; border-color: #dc2626; }
+
+    .sub-pill-orange { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+    .sub-pill-orange:hover { background: #ffedd5; }
+    .sub-pill-orange.active { background: #ea580c; color: #fff; border-color: #ea580c; }
+
+    .sub-pill-slate { background: #f8fafc; color: #475569; border-color: #cbd5e1; }
+    .sub-pill-slate:hover { background: #e2e8f0; }
+    .sub-pill-slate.active { background: #475569; color: #fff; border-color: #475569; }
 
     /* Filter Bar */
     .filter-bar {
@@ -244,7 +292,7 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       overflow: auto;
-      max-height: calc(100vh - 285px);
+      max-height: calc(100vh - 295px);
       box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
     }
     table {
@@ -272,20 +320,22 @@
     }
     tbody tr:hover td { background-color: #f8fafc; }
 
-    /* Sticky left columns */
-    .col-sticky-0 { position: sticky; left: 0; z-index: 10; background: #fff; min-width: 125px; text-align: left; }
-    .col-sticky-1 { position: sticky; left: 125px; z-index: 10; background: #fff; min-width: 54px; }
-    .col-sticky-2 { position: sticky; left: 179px; z-index: 10; background: #fff; min-width: 82px; }
-    .col-sticky-3 { position: sticky; left: 261px; z-index: 10; background: #fff; min-width: 56px; }
-    .col-sticky-4 { position: sticky; left: 317px; z-index: 10; background: #fff; min-width: 90px; text-align: left; }
-    .col-sticky-5 { position: sticky; left: 407px; z-index: 10; background: #fff; min-width: 115px; text-align: left; }
-    .col-sticky-6 { position: sticky; left: 522px; z-index: 10; background: #fff; min-width: 82px; text-align: left; }
-    .col-sticky-7 { position: sticky; left: 604px; z-index: 10; background: #fff; min-width: 62px; }
-    .col-sticky-8 { position: sticky; left: 666px; z-index: 10; background: #fff; min-width: 72px; }
-    .col-sticky-9 { position: sticky; left: 738px; z-index: 10; background: #fff; min-width: 58px; border-right: 2px solid #94a3b8; }
+    /* Sticky left columns (11 cols: LDT .. Delay .. Remark) */
+    .col-sticky-0  { position: sticky; left: 0px;   z-index: 10; background: #fff; width: 122px; min-width: 122px; max-width: 122px; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+    .col-sticky-1  { position: sticky; left: 122px; z-index: 10; background: #fff; width: 48px;  min-width: 48px;  max-width: 48px; }
+    .col-sticky-2  { position: sticky; left: 170px; z-index: 10; background: #fff; width: 80px;  min-width: 80px;  max-width: 80px; overflow: hidden; text-overflow: ellipsis; }
+    .col-sticky-3  { position: sticky; left: 250px; z-index: 10; background: #fff; width: 52px;  min-width: 52px;  max-width: 52px; }
+    .col-sticky-4  { position: sticky; left: 302px; z-index: 10; background: #fff; width: 84px;  min-width: 84px;  max-width: 84px; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+    .col-sticky-5  { position: sticky; left: 386px; z-index: 10; background: #fff; width: 110px; min-width: 110px; max-width: 110px; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+    .col-sticky-6  { position: sticky; left: 496px; z-index: 10; background: #fff; width: 78px;  min-width: 78px;  max-width: 78px; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+    .col-sticky-7  { position: sticky; left: 574px; z-index: 10; background: #fff; width: 54px;  min-width: 54px;  max-width: 54px; }
+    .col-sticky-8  { position: sticky; left: 628px; z-index: 10; background: #fff; width: 68px;  min-width: 68px;  max-width: 68px; }
+    .col-sticky-9  { position: sticky; left: 696px; z-index: 10; background: #fff; width: 100px; min-width: 100px; max-width: 100px; }
+    .col-sticky-10 { position: sticky; left: 796px; z-index: 10; background: #fff; width: 56px;  min-width: 56px;  max-width: 56px; border-right: 2px solid #94a3b8; }
+
     thead .col-sticky-0, thead .col-sticky-1, thead .col-sticky-2, thead .col-sticky-3,
     thead .col-sticky-4, thead .col-sticky-5, thead .col-sticky-6, thead .col-sticky-7,
-    thead .col-sticky-8, thead .col-sticky-9 {
+    thead .col-sticky-8, thead .col-sticky-9, thead .col-sticky-10 {
       z-index: 30;
       background: #f1f5f9;
     }
@@ -298,7 +348,8 @@
     }
     .ldt-link:hover { text-decoration: underline; }
     .sortable { cursor: pointer; user-select: none; }
-    .sortable:hover { background: #e2e8f0; }
+    .sortable:hover { background: #e2e8f0 !important; }
+    .sort-active { color: #0f766e !important; background: #e2e8f0 !important; }
 
     /* Badges */
     .badge {
@@ -312,6 +363,21 @@
     .b-focus { background: var(--orange-bg); color: var(--orange-text); }
     .b-ok { background: var(--green-bg); color: var(--green-text); }
     .b-nodata { background: var(--purple-bg); color: var(--purple-text); }
+
+    /* Delay Badges */
+    .delay-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .d-red { background: var(--red-bg); color: var(--red-text); border: 1px solid var(--red-border); }
+    .d-orange { background: var(--orange-bg); color: var(--orange-text); border: 1px solid var(--orange-border); }
+    .d-amber { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
+    .d-green { background: #f0fdf4; color: #166534; }
+    .d-wait { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; font-weight: 600; }
+    .d-none { color: #94a3b8; font-weight: 500; }
 
     .remark-btn {
       border: 1px solid #cbd5e1;
@@ -424,6 +490,7 @@
       flex-wrap: wrap;
       gap: 8px 18px;
       font-size: 12px;
+      align-items: center;
     }
     .detail-summary b { color: #0f172a; }
     .detail-grid {
@@ -579,7 +646,7 @@
   </header>
 
   <main class="container">
-    <!-- KPI CARDS -->
+    <!-- KPI CARDS (3-TIER FOCUS) -->
     <section class="kpi-grid" id="kpiGrid"></section>
 
     <!-- FILTERS -->
@@ -618,8 +685,8 @@
       <div class="legend-items">
         <span class="lg-chip lg-green">จบงาน (EPOD)</span>
         <span class="lg-chip lg-sky">กำลังลงสินค้า</span>
-        <span class="lg-chip lg-gray">ยังไม่ถึง</span>
-        <span class="lg-chip lg-orange">เลย ETA &gt; 1 ชม.</span>
+        <span class="lg-chip lg-gray">ยังไม่ถึง / รอออกคลัง</span>
+        <span class="lg-chip lg-orange">เลย ETA &gt; 1 ชม. (จุดปัจจุบัน)</span>
         <span class="lg-chip lg-red">อยู่สาขาเกินเกณฑ์</span>
         <span class="lg-chip lg-cross">ไม่ได้ปิดงาน (Cross)</span>
         <span class="lg-chip lg-purple">No data</span>
@@ -725,7 +792,7 @@
     </div>
   </div>
 
-  <!-- MODAL 3: EXPORT EXCEL POPUP (เลือกวันที่รับงาน) -->
+  <!-- MODAL 3: EXPORT EXCEL POPUP -->
   <div class="modal-backdrop" id="exportModal">
     <div class="modal modal-sm">
       <div class="modal-header">
@@ -750,10 +817,10 @@
 
   <script>
     // =========================================================================
-    // CONFIGURATION (กำหนด Apps Script Web App URL ในไฟล์ index.html เท่านั้น)
+    // CONFIGURATION
     // =========================================================================
-    const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygRT9zKTiefr-wJXg8tuw47_m6keiGlWBtK_tI6jieIpRc48po54gU8bWdT53Af6VU/exec'; // ใส่ Web App URL (/exec) ที่ได้จากการ Deploy Code.gs ตรงนี้
-    const AUTO_CHECK_INTERVAL_MS = 60000; // ตรวจว่าชีตมีการเปลี่ยนแปลงทุก 60 วินาที
+    const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygRT9zKTiefr-wJXg8tuw47_m6keiGlWBtK_tI6jieIpRc48po54gU8bWdT53Af6VU/exec'; // ใส่ Web App URL (/exec) หากโฮสต์แยกภายนอก
+    const AUTO_CHECK_INTERVAL_MS = 60000;
 
     const STATE = {
       apiUrl: '',
@@ -764,6 +831,7 @@
       serverTime: '',
       loads: [],
       kpiFilter: 'all',
+      sortMode: 'default', // 'default' (DC2 น้อย->มาก) | 'delay_desc' (Delay หนักสุดไว้บน)
       activeLdt: null,
       activeStopKey: null,
       remarkStatus: '',
@@ -1022,7 +1090,7 @@
     }
 
     // =========================================================================
-    // UPDATE EPOD POPUP & BAOMOVE SYNC
+    // UPDATE EPOD POPUP
     // =========================================================================
     function initDefaultEpodDates() {
       const todayISO = getBangkokTodayISO();
@@ -1150,7 +1218,7 @@
     }
 
     // =========================================================================
-    // MAP STATUS COLOR & ALERT DIRECTLY FROM "convert data" (1:1 MATCH)
+    // MAP STATUS & 3-TIER FOCUS EVALUATION FROM "convert data"
     // =========================================================================
     function mapStopFromConvertData(stop) {
       const color = stop.statusColor || '';
@@ -1158,105 +1226,95 @@
       const planDisplayTime = stop.arriveLive || '-';
 
       if (color === 'เขียว (EPOD)') {
-        return {
-          colorClass: 'st-green',
-          barClass: 'bar-green',
-          displayTime: planDisplayTime,
-          alertType: 'ok',
-          alertText: alertText,
-          isProblem: false
-        };
+        return { colorClass: 'st-green', barClass: 'bar-green', displayTime: planDisplayTime, alertType: 'ok', alertText, isProblem: false };
       }
       if (color === 'กรอบแดง-แดง (Cross)') {
-        return {
-          colorClass: 'st-red st-cross',
-          barClass: 'bar-red',
-          displayTime: planDisplayTime,
-          alertType: 'cross',
-          alertText: alertText,
-          isProblem: true
-        };
+        return { colorClass: 'st-red st-cross', barClass: 'bar-red', displayTime: planDisplayTime, alertType: 'cross', alertText, isProblem: true };
       }
       if (color === 'กรอบแดง-เทา (Cross)') {
-        return {
-          colorClass: 'st-gray st-cross',
-          barClass: 'bar-red',
-          displayTime: planDisplayTime,
-          alertType: 'cross',
-          alertText: alertText,
-          isProblem: true
-        };
+        return { colorClass: 'st-gray st-cross', barClass: 'bar-red', displayTime: planDisplayTime, alertType: 'cross', alertText, isProblem: true };
       }
       if (color === 'แดง (เกินเกณฑ์)') {
-        return {
-          colorClass: 'st-red',
-          barClass: 'bar-red',
-          displayTime: planDisplayTime,
-          alertType: 'over_unload',
-          alertText: alertText,
-          isProblem: true
-        };
+        return { colorClass: 'st-red', barClass: 'bar-red', displayTime: planDisplayTime, alertType: 'over_unload', alertText, isProblem: true };
       }
       if (color === 'ฟ้า (กำลังลงสินค้า)') {
-        return {
-          colorClass: 'st-sky',
-          barClass: 'bar-sky',
-          displayTime: planDisplayTime,
-          alertType: 'in_progress',
-          alertText: alertText,
-          isProblem: false
-        };
+        return { colorClass: 'st-sky', barClass: 'bar-sky', displayTime: planDisplayTime, alertType: 'in_progress', alertText, isProblem: false };
       }
       if (color === 'ส้ม (เลย ETA)') {
-        return {
-          colorClass: 'st-orange',
-          barClass: 'bar-orange',
-          displayTime: planDisplayTime,
-          alertType: 'late_eta',
-          alertText: alertText,
-          isProblem: true
-        };
+        return { colorClass: 'st-orange', barClass: 'bar-orange', displayTime: planDisplayTime, alertType: 'late_eta', alertText, isProblem: true };
       }
       if (color === 'ม่วง (No data)') {
-        return {
-          colorClass: 'st-purple',
-          barClass: 'bar-purple',
-          displayTime: 'No data',
-          alertType: 'nodata',
-          alertText: alertText,
-          isProblem: false
-        };
+        return { colorClass: 'st-purple', barClass: 'bar-purple', displayTime: 'No data', alertType: 'nodata', alertText, isProblem: false };
       }
+      return { colorClass: 'st-gray', barClass: '', displayTime: planDisplayTime, alertType: 'waiting', alertText, isProblem: false };
+    }
 
-      return {
-        colorClass: 'st-gray',
-        barClass: '',
-        displayTime: planDisplayTime,
-        alertType: 'waiting',
-        alertText: alertText,
-        isProblem: false
-      };
+    function getDelayBadgeHtml(load) {
+      const text = load.delayText || '-';
+      const mins = (typeof load.delayMin === 'number' && !isNaN(load.delayMin)) ? load.delayMin : null;
+
+      if (!text || text === '-') {
+        return '<span class="delay-pill d-none">-</span>';
+      }
+      if (text === 'รอออกคลัง') {
+        return '<span class="delay-pill d-wait">รอออกคลัง</span>';
+      }
+      if (text === 'ตรงเวลา') {
+        return '<span class="delay-pill d-green">ตรงเวลา</span>';
+      }
+      if (text.indexOf('เกินลง') === 0) {
+        return `<span class="delay-pill d-red">${escapeHtml(text)}</span>`;
+      }
+      if (mins !== null && mins > 60) {
+        return `<span class="delay-pill d-orange">${escapeHtml(text)}</span>`;
+      }
+      if (mins !== null && mins > 0) {
+        return `<span class="delay-pill d-amber">${escapeHtml(text)}</span>`;
+      }
+      return `<span class="delay-pill d-none">${escapeHtml(text)}</span>`;
     }
 
     function evaluateLoadSummary(load) {
       const stopEvals = (load.stops || []).map(s => mapStopFromConvertData(s));
-      const hasStopProblem = stopEvals.some(e => e.isProblem);
-      const hasSlaProblem = (load.slaAlert1 === 'Danger' || load.slaAlert1 === 'Focus');
+      const hasOverUnload = stopEvals.some(e => e.alertType === 'over_unload');
+      const hasCross = stopEvals.some(e => e.alertType === 'cross');
+      const hasOrangeLateEta = stopEvals.some(e => e.alertType === 'late_eta');
+      const hasAnyTouched = (load.stops || []).some(s => !!(s.checkIn || s.checkInFull || s.closePod || s.epodFull));
+      const hasDcDeparted = !!(load.hasDcDeparted || load.dcDepartFull || load.dcActualFinish);
+
       const logEntries = Object.values(load.stopLogs || {}).filter(l => l && (l.checked || l.remark || l.rootCause || l.status || l.isPostponed));
       const hasLog = logEntries.length > 0;
       const hasPostponed = logEntries.some(l => l.isPostponed);
       const isComplete = load.totalStops > 0 && load.closedStops >= load.totalStops;
-      const isProblemUnchecked = !isComplete && (hasStopProblem || hasSlaProblem) && !hasLog;
+
+      // กลุ่ม 1 (วิกฤตต้องโทรด่วน): Danger / อยู่สาขาเกินเกณฑ์ / ข้ามสาขา (ยังไม่ครบ + ยังไม่บันทึก Remark)
+      const isCriticalUnchecked = !isComplete && !hasLog && (
+        load.slaAlert1 === 'Danger' || hasOverUnload || hasCross
+      );
+
+      // กลุ่ม 2 (วิ่งล่าช้า > 1 ชม.): ออกคลังแล้ว + เลย ETA / Focus / Delay > 60 น. (ยังไม่ครบ + ยังไม่เช็ค + ไม่ซ้ำกับกลุ่มวิกฤต)
+      const hasHeavyDelay = typeof load.delayMin === 'number' && !isNaN(load.delayMin) && load.delayMin > 60;
+      const isDelayUnchecked = !isComplete && !hasLog && !isCriticalUnchecked && hasDcDeparted && (
+        hasOrangeLateEta || load.slaAlert1 === 'Focus' || hasHeavyDelay
+      );
+
+      // กลุ่ม 3 (ยังไม่ออกคลัง DC2): DC2 = - และยังไม่มีเช็คอิน/ปิดงาน (ยังไม่ครบ + ยังไม่เช็ค + ไม่ซ้ำกับกลุ่มวิกฤต)
+      const isNotDeparted = !isComplete && !hasLog && !isCriticalUnchecked && !hasDcDeparted && !hasAnyTouched;
+
+      // รวมงานที่ต้องติดตามทั้งหมด (3 กลุ่มย่อยไม่นับซ้ำกัน)
+      const isFollowUp = isCriticalUnchecked || isDelayUnchecked || isNotDeparted;
 
       return {
         stopEvals,
-        hasStopProblem,
-        hasSlaProblem,
+        hasDcDeparted,
+        isFollowUp,
+        isNotDeparted,
+        isCriticalUnchecked,
+        isDelayUnchecked,
         hasLog,
         logCount: logEntries.length,
         hasPostponed,
-        isComplete,
-        isProblemUnchecked
+        isComplete
       };
     }
 
@@ -1266,26 +1324,27 @@
     function populateFilterOptions() {
       const dates = new Set();
       const types = new Set();
-      const subcons = new Set();
+      const subs = new Set();
+
       STATE.loads.forEach(l => {
         if (l.pickupDate) dates.add(l.pickupDate);
-        if (l.truckType) types.add(l.truckType);
-        if (l.subcon && l.subcon !== '-') subcons.add(l.subcon);
+        if (l.truckType && l.truckType !== '-') types.add(l.truckType);
+        if (l.subcon && l.subcon !== '-') subs.add(l.subcon);
       });
 
-      const sortedDates = Array.from(dates).sort((a, b) => parseDDMMYYYYToTime(b) - parseDDMMYYYYToTime(a));
-      fillSelect('fDate', sortedDates, 'ทุกวันที่');
-      fillSelect('fTruckType', Array.from(types).sort(), 'ทุกประเภท');
-      fillSelect('fSubcon', Array.from(subcons).sort(), 'ทุกบริษัท');
-    }
+      const fillSelect = (id, items, defaultLabel, sortFn) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        const arr = Array.from(items).sort(sortFn);
+        el.innerHTML = `<option value="">${defaultLabel}</option>` +
+          arr.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+        if (prev && arr.includes(prev)) el.value = prev;
+      };
 
-    function fillSelect(id, items, allLabel) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      const prev = el.value;
-      el.innerHTML = `<option value="">${allLabel}</option>` +
-        items.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
-      if (items.includes(prev)) el.value = prev;
+      fillSelect('fDate', dates, 'ทุกวันที่', (a, b) => parseDDMMYYYYToTime(b) - parseDDMMYYYYToTime(a));
+      fillSelect('fTruckType', types, 'ทุกประเภทรถ');
+      fillSelect('fSubcon', subs, 'ทุกบริษัท');
     }
 
     function resetFilters() {
@@ -1295,12 +1354,25 @@
       document.getElementById('fSubcon').value = '';
       document.getElementById('fSearch').value = '';
       STATE.kpiFilter = 'all';
+      STATE.sortMode = 'default';
+      buildTableHeader();
       renderAll();
     }
 
-    function setKpiFilter(mode) {
-      STATE.kpiFilter = (STATE.kpiFilter === mode) ? 'all' : mode;
+    function setKpiFilter(mode, ev) {
+      if (ev) ev.stopPropagation();
+      if (mode === 'critical' || mode === 'delay' || mode === 'not_departed') {
+        STATE.kpiFilter = (STATE.kpiFilter === mode) ? 'followup' : mode;
+      } else {
+        STATE.kpiFilter = (STATE.kpiFilter === mode) ? 'all' : mode;
+      }
       renderAll();
+    }
+
+    function toggleDelaySort() {
+      STATE.sortMode = (STATE.sortMode === 'delay_desc') ? 'default' : 'delay_desc';
+      buildTableHeader();
+      renderTable();
     }
 
     function renderAll() {
@@ -1310,53 +1382,96 @@
 
     function renderKpiCards() {
       let total = STATE.loads.length;
+      let followUp = 0;
+      let critical = 0;
+      let delay = 0;
+      let notDeparted = 0;
       let complete = 0;
-      let inProgress = 0;
-      let problemUnchecked = 0;
       let checked = 0;
       let postponed = 0;
 
       STATE.loads.forEach(load => {
         const ev = evaluateLoadSummary(load);
+        if (ev.isFollowUp) followUp++;
+        if (ev.isCriticalUnchecked) critical++;
+        if (ev.isDelayUnchecked) delay++;
+        if (ev.isNotDeparted) notDeparted++;
         if (ev.isComplete) complete++;
-        else inProgress++;
-        if (ev.isProblemUnchecked) problemUnchecked++;
         if (ev.hasLog) checked++;
         if (ev.hasPostponed) postponed++;
       });
 
-      const cards = [
-        { key: 'all', label: 'โหลดทั้งหมด', val: total, cls: '' },
-        { key: 'problem', label: 'งานที่ต้องติดตาม', val: problemUnchecked, cls: 'kpi-red' },
-        { key: 'progress', label: 'กำลังจัดส่ง', val: inProgress, cls: 'kpi-blue' },
-        { key: 'complete', label: 'ส่งครบแล้ว', val: complete, cls: 'kpi-green' },
-        { key: 'checked', label: 'บันทึก Remark แล้ว', val: checked, cls: '' },
-        { key: 'postponed', label: 'มีสาขาเลื่อนส่ง', val: postponed, cls: 'kpi-amber' }
+      const isFollowUpActive = ['followup', 'critical', 'delay', 'not_departed'].includes(STATE.kpiFilter);
+
+      const followUpCardHtml = `
+        <div class="kpi-card kpi-red ${isFollowUpActive ? 'active' : ''}" onclick="setKpiFilter('followup')" title="คลิกเพื่อดูงานที่ต้องติดตามทั้งหมด หรือกดเลือกกลุ่มย่อยด้านล่าง">
+          <div class="kpi-followup-head">
+            <div class="kpi-label">งานที่ต้องติดตาม</div>
+            <div class="kpi-value" style="margin-top:0;">${followUp}</div>
+          </div>
+          <div class="kpi-sub-pills">
+            <button type="button" class="kpi-sub-pill sub-pill-red ${STATE.kpiFilter === 'critical' ? 'active' : ''}" onclick="setKpiFilter('critical', event)" title="Danger / อยู่สาขาเกินเกณฑ์ / ข้ามสาขา">
+              วิกฤต <b>${critical}</b>
+            </button>
+            <button type="button" class="kpi-sub-pill sub-pill-orange ${STATE.kpiFilter === 'delay' ? 'active' : ''}" onclick="setKpiFilter('delay', event)" title="ออกคลังแล้ว · เลย ETA > 1 ชม. / Focus">
+              วิ่งล่าช้า <b>${delay}</b>
+            </button>
+            <button type="button" class="kpi-sub-pill sub-pill-slate ${STATE.kpiFilter === 'not_departed' ? 'active' : ''}" onclick="setKpiFilter('not_departed', event)" title="DC2 = - (รอปล่อยรถ)">
+              ไม่ออกคลัง <b>${notDeparted}</b>
+            </button>
+          </div>
+        </div>
+      `;
+
+      const sideCards = [
+        { key: 'all',       label: 'โหลดทั้งหมด',       sub: 'ทุกรายการ',            val: total,     cls: '' },
+        { key: 'complete',  label: 'ส่งครบแล้ว',         sub: 'ปิด EPOD ครบทุกสาขา', val: complete,  cls: 'kpi-green' },
+        { key: 'checked',   label: 'บันทึก Remark แล้ว', sub: 'มีโน้ตติดตามแล้ว',     val: checked,   cls: 'kpi-blue' },
+        { key: 'postponed', label: 'มีสาขาเลื่อนส่ง',     sub: 'ติ๊กเลื่อนส่งสาขา',    val: postponed, cls: 'kpi-purple' }
       ];
 
-      document.getElementById('kpiGrid').innerHTML = cards.map(c => `
+      const renderSimpleCard = (c) => `
         <div class="kpi-card ${c.cls} ${STATE.kpiFilter === c.key ? 'active' : ''}" onclick="setKpiFilter('${c.key}')">
-          <div class="kpi-label">${c.label}</div>
-          <div class="kpi-value">${c.val}</div>
+          <div>
+            <div class="kpi-label">${c.label}</div>
+            <div class="kpi-value">${c.val}</div>
+          </div>
+          <div class="kpi-sub">${c.sub}</div>
         </div>
-      `).join('');
+      `;
+
+      document.getElementById('kpiGrid').innerHTML =
+        renderSimpleCard(sideCards[0]) +
+        followUpCardHtml +
+        renderSimpleCard(sideCards[1]) +
+        renderSimpleCard(sideCards[2]) +
+        renderSimpleCard(sideCards[3]);
     }
 
     function buildTableHeader() {
+      const delayArrow = STATE.sortMode === 'delay_desc' ? ' ▼' : ' ⇅';
+      const delayCls = 'col-sticky-9 sortable' + (STATE.sortMode === 'delay_desc' ? ' sort-active' : '');
+
       const cols = [
-        { label: 'LDT', cls: 'col-sticky-0' },
-        { label: 'SLA', cls: 'col-sticky-1' },
-        { label: 'ทะเบียน', cls: 'col-sticky-2' },
-        { label: 'ประเภท', cls: 'col-sticky-3' },
-        { label: 'บริษัท', cls: 'col-sticky-4' },
-        { label: 'พขร.', cls: 'col-sticky-5' },
-        { label: 'จังหวัดส่ง', cls: 'col-sticky-6' },
-        { label: 'สถานะ', cls: 'col-sticky-7' },
-        { label: 'SLA Alert', cls: 'col-sticky-8' },
-        { label: 'Remark', cls: 'col-sticky-9' }
+        { label: 'LDT',        cls: 'col-sticky-0' },
+        { label: 'SLA',        cls: 'col-sticky-1' },
+        { label: 'ทะเบียน',     cls: 'col-sticky-2' },
+        { label: 'ประเภท',      cls: 'col-sticky-3' },
+        { label: 'บริษัท',      cls: 'col-sticky-4' },
+        { label: 'พขร.',       cls: 'col-sticky-5' },
+        { label: 'จังหวัดส่ง',   cls: 'col-sticky-6' },
+        { label: 'สถานะ',      cls: 'col-sticky-7' },
+        { label: 'SLA Alert',  cls: 'col-sticky-8' },
+        { label: 'Delay' + delayArrow, cls: delayCls, onclick: 'toggleDelaySort()', title: 'คลิกเพื่อสลับเรียงตาม Delay หนักสุดไว้บนสุด / กลับไปเรียงตามเวลาออกคลัง DC2' },
+        { label: 'Remark',     cls: 'col-sticky-10' }
       ];
 
-      let html = cols.map(c => `<th class="${c.cls}">${c.label}</th>`).join('');
+      let html = cols.map(c => {
+        const oc = c.onclick ? ` onclick="${c.onclick}"` : '';
+        const tt = c.title ? ` title="${escapeHtml(c.title)}"` : '';
+        return `<th class="${c.cls}"${oc}${tt}>${c.label}</th>`;
+      }).join('');
+
       html += `<th>DC2</th>`;
       for (let i = 1; i <= 18; i++) {
         html += `<th>${i}</th>`;
@@ -1378,8 +1493,10 @@
         if (fSub && load.subcon !== fSub) return false;
 
         const ev = evaluateLoadSummary(load);
-        if (STATE.kpiFilter === 'problem' && !ev.isProblemUnchecked) return false;
-        if (STATE.kpiFilter === 'progress' && ev.isComplete) return false;
+        if (STATE.kpiFilter === 'followup' && !ev.isFollowUp) return false;
+        if (STATE.kpiFilter === 'critical' && !ev.isCriticalUnchecked) return false;
+        if (STATE.kpiFilter === 'delay' && !ev.isDelayUnchecked) return false;
+        if (STATE.kpiFilter === 'not_departed' && !ev.isNotDeparted) return false;
         if (STATE.kpiFilter === 'complete' && !ev.isComplete) return false;
         if (STATE.kpiFilter === 'checked' && !ev.hasLog) return false;
         if (STATE.kpiFilter === 'postponed' && !ev.hasPostponed) return false;
@@ -1394,12 +1511,20 @@
         return true;
       });
 
-      // เรียงลำดับอัตโนมัติ: 1) ยังส่งไม่ครบอยู่ด้านบน / ส่งครบแล้วดันลงล่างสุด  2) เรียงตามวันที่ + เวลาออกคลัง DC2 น้อยไปมาก
       return list.slice().sort((a, b) => {
+        // กลุ่มบน = ยังส่งไม่ครบ, กลุ่มล่างสุด = ส่งครบแล้วเสมอ
         const doneA = (a.totalStops > 0 && a.closedStops >= a.totalStops) ? 1 : 0;
         const doneB = (b.totalStops > 0 && b.closedStops >= b.totalStops) ? 1 : 0;
         if (doneA !== doneB) return doneA - doneB;
 
+        // หากเลือกเรียงตาม Delay หนักสุดไว้บนสุด
+        if (STATE.sortMode === 'delay_desc') {
+          const da = (typeof a.delayMin === 'number' && !isNaN(a.delayMin)) ? a.delayMin : -999999;
+          const db = (typeof b.delayMin === 'number' && !isNaN(b.delayMin)) ? b.delayMin : -999999;
+          if (da !== db) return db - da;
+        }
+
+        // ค่าเริ่มต้น (และตัวตัดเชือก): เรียงตามวันที่ + เวลาออกคลัง DC2 จากน้อยไปมาก
         const ta = parseDcDepartTimestamp(a);
         const tb = parseDcDepartTimestamp(b);
         if (ta === null && tb === null) return (a.origIdx || 0) - (b.origIdx || 0);
@@ -1412,14 +1537,15 @@
 
     function renderTable() {
       const rows = getFilteredLoads();
-      document.getElementById('tableCountInfo').textContent = `แสดง ${rows.length} / ${STATE.loads.length} โหลด`;
+      const sortLabel = STATE.sortMode === 'delay_desc' ? ' · เรียงตาม Delay มาก ➔ น้อย' : ' · เรียงตามเวลาออกคลัง DC2';
+      document.getElementById('tableCountInfo').textContent = `แสดง ${rows.length} / ${STATE.loads.length} โหลด${sortLabel}`;
 
       if (!rows.length) {
         const emptyMsg = !isBackendConfigured()
           ? 'ยังไม่ได้เชื่อมต่อ Google Apps Script API (กรุณาใส่ Web App URL ในตัวแปร DEFAULT_APPS_SCRIPT_URL ของไฟล์ index.html)'
           : 'ไม่พบข้อมูลโหลดในชีท convert data หรือไม่ตรงตามเงื่อนไขที่เลือก';
         document.getElementById('tableBody').innerHTML = `
-          <tr><td colspan="29" style="padding:28px; color:#64748b;">${emptyMsg}</td></tr>
+          <tr><td colspan="30" style="padding:28px; color:#64748b;">${emptyMsg}</td></tr>
         `;
         return;
       }
@@ -1450,18 +1576,19 @@
         const remarkBtnLabel = ev.hasLog ? `✎ ${ev.logCount}` : '✎';
         return `
           <tr>
-            <td class="col-sticky-0">
+            <td class="col-sticky-0" title="${escapeHtml(load.ldt)}">
               <span class="ldt-link" onclick="openTruckDetail('${escapeJs(load.ldt)}')">${escapeHtml(load.ldt)}</span>
             </td>
             <td class="col-sticky-1">${escapeHtml(load.slaType)}</td>
-            <td class="col-sticky-2"><b>${escapeHtml(load.plate)}</b></td>
+            <td class="col-sticky-2" title="${escapeHtml(load.plate)}"><b>${escapeHtml(load.plate)}</b></td>
             <td class="col-sticky-3">${escapeHtml(load.truckType)}</td>
-            <td class="col-sticky-4">${escapeHtml(load.subcon)}</td>
-            <td class="col-sticky-5">${escapeHtml(load.driver)}</td>
-            <td class="col-sticky-6">${escapeHtml(load.province)}</td>
+            <td class="col-sticky-4" title="${escapeHtml(load.subcon)}">${escapeHtml(load.subcon)}</td>
+            <td class="col-sticky-5" title="${escapeHtml(load.driver)}">${escapeHtml(load.driver)}</td>
+            <td class="col-sticky-6" title="${escapeHtml(load.province)}">${escapeHtml(load.province)}</td>
             <td class="col-sticky-7"><b>${load.closedStops}/${load.totalStops}</b></td>
             <td class="col-sticky-8" title="${escapeHtml(load.slaAlertReason || '')}"><span class="badge ${slaClass}">${escapeHtml(load.slaAlert1)}</span></td>
-            <td class="col-sticky-9">
+            <td class="col-sticky-9">${getDelayBadgeHtml(load)}</td>
+            <td class="col-sticky-10">
               <button class="remark-btn ${ev.hasLog ? 'has-log' : ''}" onclick="openTruckDetail('${escapeJs(load.ldt)}')">${remarkBtnLabel}</button>
             </td>
             <td><b>${escapeHtml(load.dcActualFinish || '-')}</b></td>
@@ -1474,7 +1601,7 @@
     }
 
     // =========================================================================
-    // TRUCK DETAIL & REMARK (KEY = New load + Stop)
+    // TRUCK DETAIL & REMARK
     // =========================================================================
     function openTruckDetail(ldt, preferredStopKey) {
       const load = STATE.loads.find(l => l.ldt === ldt);
@@ -1507,6 +1634,7 @@
         <span><b>วันที่รับงาน:</b> ${escapeHtml(formatDateDDMMYYYY(load.pickupDate) || '-')}</span>
         <span><b>ออกคลัง DC2 (EPOD):</b> ${escapeHtml(load.dcDepartFull || load.dcActualFinish || '-')}</span>
         <span title="${escapeHtml(load.slaAlertReason || '')}"><b>SLA:</b> ${escapeHtml(load.slaType)} (${escapeHtml(load.slaAlert1)})</span>
+        <span><b>Delay ล่าสุด:</b> ${getDelayBadgeHtml(load)}</span>
       `;
 
       const ev = evaluateLoadSummary(load);
@@ -1676,7 +1804,7 @@
     }
 
     // =========================================================================
-    // EXPORT EXCEL POPUP (เลือกวันที่รับงาน -> ส่งออกทั้งหมดของวันนั้น 18 คอลัมน์)
+    // EXPORT EXCEL POPUP (18 คอลัมน์มาตรฐาน)
     // =========================================================================
     function openExportModal() {
       if (!STATE.loads.length) {
@@ -1816,7 +1944,7 @@
         STATE.activeLdt = null;
         STATE.activeStopKey = null;
       }
-    
+    }
 
     function showToast(msg, type) {
       const el = document.getElementById('toast');
