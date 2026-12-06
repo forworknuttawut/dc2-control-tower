@@ -363,7 +363,7 @@
     .b-danger { background: var(--red-bg); color: var(--red-text); }
     .b-focus { background: var(--orange-bg); color: var(--orange-text); }
     .b-ok { background: var(--green-bg); color: var(--green-text); }
-    .b-nodata { background: transparent; color: #64748b; font-weight: 500; }
+    .b-nodata { background: var(--purple-bg); color: var(--purple-text); }
 
     .remark-btn {
       border: 1px solid #cbd5e1;
@@ -470,15 +470,28 @@
       background: #f8fafc;
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 10px 12px;
+      padding: 10px 14px;
       margin-bottom: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px 18px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px 16px;
       font-size: 12px;
       align-items: center;
     }
-    .detail-summary b { color: #0f172a; }
+    @media (max-width: 820px) {
+      .detail-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 540px) {
+      .detail-summary { grid-template-columns: 1fr; }
+    }
+    .detail-summary-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+    .detail-summary b { color: #0f172a; white-space: nowrap; }
     .detail-grid {
       display: grid;
       grid-template-columns: 1.55fr 1fr;
@@ -671,9 +684,8 @@
       <div class="legend-items">
         <span class="lg-chip lg-green">จบงาน (EPOD)</span>
         <span class="lg-chip lg-sky">กำลังลงสินค้า</span>
-        <span class="lg-chip lg-gray">ยังไม่ถึง / รอออกคลัง</span>
         <span class="lg-chip lg-orange">เลย ETA &gt; 1 ชม. (จุดปัจจุบัน)</span>
-        <span class="lg-chip lg-red">อยู่สาขาเกินเกณฑ์</span>
+        <span class="lg-chip lg-red">อยู่สาขาเกินกำหนด</span>
         <span class="lg-chip lg-cross">ไม่ได้ปิดงาน (Cross)</span>
         <span class="lg-chip lg-purple">No data</span>
       </div>
@@ -1357,7 +1369,7 @@
           <div class="kpi-followup-row">
             <div class="kpi-value" style="margin-top:0;">${followUp}</div>
             <div class="kpi-sub-pills">
-              <button type="button" class="kpi-sub-pill sub-pill-red ${STATE.kpiFilter === 'critical' ? 'active' : ''}" onclick="setKpiFilter('critical', event)" title="Danger / อยู่สาขาเกินเกณฑ์ / ข้ามสาขา">
+              <button type="button" class="kpi-sub-pill sub-pill-red ${STATE.kpiFilter === 'critical' ? 'active' : ''}" onclick="setKpiFilter('critical', event)" title="Danger / อยู่สาขาเกินกำหนด / ข้ามสาขา">
                 Critical <b>${critical}</b>
               </button>
               <button type="button" class="kpi-sub-pill sub-pill-orange ${STATE.kpiFilter === 'delay' ? 'active' : ''}" onclick="setKpiFilter('delay', event)" title="ออกคลังแล้ว · เลย ETA > 1 ชม. / Focus">
@@ -1552,15 +1564,18 @@
       const load = STATE.loads.find(l => l.ldt === STATE.activeLdt);
       if (!load) return;
 
+      const detailSlaClass = load.slaAlert1 === 'Danger' ? 'b-danger'
+        : (load.slaAlert1 === 'Focus' ? 'b-focus'
+        : (load.slaAlert1 === 'OK' ? 'b-ok' : 'b-nodata'));
+
       document.getElementById('detailTitle').textContent = `Truck Detail — ${load.ldt} (${load.closedStops}/${load.totalStops} สาขา)`;
       document.getElementById('detailSummary').innerHTML = `
-        <span><b>ทะเบียน:</b> ${escapeHtml(load.plate)} (${escapeHtml(load.truckType)})</span>
-        <span><b>บริษัท:</b> ${escapeHtml(load.subcon)}</span>
-        <span><b>พขร.:</b> ${escapeHtml(load.driver)} (${escapeHtml(load.tel)})</span>
-        <span><b>จังหวัด:</b> ${escapeHtml(load.province)}</span>
-        <span><b>วันที่รับงาน:</b> ${escapeHtml(formatDateDDMMYYYY(load.pickupDate) || '-')}</span>
-        <span><b>ออกคลัง DC2 (EPOD):</b> ${escapeHtml(load.dcDepartFull || load.dcActualFinish || '-')}</span>
-        <span title="${escapeHtml(load.slaAlertReason || '')}"><b>SLA:</b> ${escapeHtml(load.slaType)} (${escapeHtml(load.slaAlert1)})</span>
+        <div class="detail-summary-item"><b>ทะเบียน:</b> <span>${escapeHtml(load.plate)} (${escapeHtml(load.truckType)})</span></div>
+        <div class="detail-summary-item"><b>บริษัท:</b> <span>${escapeHtml(load.subcon)}</span></div>
+        <div class="detail-summary-item"><b>พขร.:</b> <span>${escapeHtml(load.driver)} (${escapeHtml(load.tel)})</span></div>
+        <div class="detail-summary-item"><b>วันที่รับงาน:</b> <span>${escapeHtml(formatDateDDMMYYYY(load.pickupDate) || '-')}</span></div>
+        <div class="detail-summary-item"><b>ออกคลัง DC2 (EPOD):</b> <span>${escapeHtml(load.dcDepartFull || load.dcActualFinish || '-')}</span></div>
+        <div class="detail-summary-item" title="${escapeHtml(load.slaAlertReason || '')}"><b>SLA:</b> <span>${escapeHtml(load.slaType)}</span> <span class="badge ${detailSlaClass}">${escapeHtml(load.slaAlert1)}</span></div>
       `;
 
       const ev = evaluateLoadSummary(load);
