@@ -364,6 +364,19 @@
     .b-focus { background: var(--orange-bg); color: var(--orange-text); }
     .b-ok { background: var(--green-bg); color: var(--green-text); }
     .b-nodata { background: var(--purple-bg); color: var(--purple-text); }
+    .b-dataerror { background: #ffe4e6; color: #9f1239; border: 1px solid #fda4af; }
+
+    .detail-error-banner {
+      background: #fff1f2;
+      border: 1px solid #fda4af;
+      border-left: 4px solid #e11d48;
+      color: #9f1239;
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
 
     .remark-btn {
       border: 1px solid #cbd5e1;
@@ -666,6 +679,7 @@
           <option value="Focus">Focus</option>
           <option value="OK">OK</option>
           <option value="No data">No data</option>
+          <option value="Data_Error">Data_Error</option>
         </select>
       </div>
       <div class="filter-group">
@@ -818,7 +832,7 @@
     // CONFIGURATION
     // =========================================================================
     const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygRT9zKTiefr-wJXg8tuw47_m6keiGlWBtK_tI6jieIpRc48po54gU8bWdT53Af6VU/exec'; // ใส่ Web App URL (/exec) หากโฮสต์แยกภายนอก
-    const AUTO_CHECK_INTERVAL_MS = 300000;
+    const AUTO_CHECK_INTERVAL_MS = 60000;
 
     const STATE = {
       apiUrl: '',
@@ -1267,14 +1281,15 @@
       const hasPostponed = logEntries.some(l => l.isPostponed);
       const isComplete = load.totalStops > 0 && load.closedStops >= load.totalStops;
       const isDelivering = !isComplete;
+      const isDataError = load.slaAlert1 === 'Data_Error';
 
-      // กลุ่ม 1 (Critical): Danger / อยู่สาขาเกินเกณฑ์ / ข้ามสาขา (คงอยู่แม้บันทึก Remark แล้ว จนกว่าจะกลับสถานะปกติหรือส่งครบ)
-      const isCritical = !isComplete && (
+      // กลุ่ม 1 (Critical): Danger / อยู่สาขาเกินเกณฑ์ / ข้ามสาขา (ไม่รวมโหลด Data_Error เพื่อไม่ให้กวนหน้างาน)
+      const isCritical = !isComplete && !isDataError && (
         load.slaAlert1 === 'Danger' || hasOverUnload || hasCross
       );
 
-      // กลุ่ม 2 (Delay): ออกคลังแล้ว + ช่องปัจจุบันสีส้ม (เลย ETA > 1 ชม.) หรือ SLA Alert = Focus (คงอยู่แม้บันทึก Remark แล้ว จนกว่าจะกลับสถานะปกติหรือส่งครบ)
-      const isDelay = !isComplete && !isCritical && hasDcDeparted && (
+      // กลุ่ม 2 (Delay): ออกคลังแล้ว + ช่องปัจจุบันสีส้ม (เลย ETA > 1 ชม.) หรือ SLA Alert = Focus
+      const isDelay = !isComplete && !isDataError && !isCritical && hasDcDeparted && (
         hasOrangeLateEta || load.slaAlert1 === 'Focus'
       );
 
@@ -1501,9 +1516,10 @@
 
       const html = rows.map(load => {
         const ev = evaluateLoadSummary(load);
-        const slaClass = load.slaAlert1 === 'Danger' ? 'b-danger'
+        const slaClass = load.slaAlert1 === 'Data_Error' ? 'b-dataerror'
+          : (load.slaAlert1 === 'Danger' ? 'b-danger'
           : (load.slaAlert1 === 'Focus' ? 'b-focus'
-          : (load.slaAlert1 === 'OK' ? 'b-ok' : 'b-nodata'));
+          : (load.slaAlert1 === 'OK' ? 'b-ok' : 'b-nodata')));
 
         let stopCells = '';
         for (let i = 0; i < 18; i++) {
@@ -1573,9 +1589,14 @@
       const load = STATE.loads.find(l => l.ldt === STATE.activeLdt);
       if (!load) return;
 
-      const detailSlaClass = load.slaAlert1 === 'Danger' ? 'b-danger'
+      const detailSlaClass = load.slaAlert1 === 'Data_Error' ? 'b-dataerror'
+        : (load.slaAlert1 === 'Danger' ? 'b-danger'
         : (load.slaAlert1 === 'Focus' ? 'b-focus'
-        : (load.slaAlert1 === 'OK' ? 'b-ok' : 'b-nodata'));
+        : (load.slaAlert1 === 'OK' ? 'b-ok' : 'b-nodata')));
+
+      const errorBannerHtml = (load.slaAlert1 === 'Data_Error' && load.slaAlertReason)
+        ? `<div class="detail-error-banner">⚠️ Data_Error ต้นทาง: ${escapeHtml(load.slaAlertReason)}</div>`
+        : '';
 
       document.getElementById('detailTitle').textContent = `Truck Detail — ${load.ldt} (${load.closedStops}/${load.totalStops} สาขา)`;
       document.getElementById('detailSummary').innerHTML = `
@@ -1586,6 +1607,16 @@
         <div class="detail-summary-item"><b>ออกคลัง DC2 (EPOD):</b> <span>${escapeHtml(load.dcDepartFull || load.dcActualFinish || '-')}</span></div>
         <div class="detail-summary-item" title="${escapeHtml(load.slaAlertReason || '')}"><b>SLA:</b> <span>${escapeHtml(load.slaType)}</span> <span class="badge ${detailSlaClass}">${escapeHtml(load.slaAlert1)}</span></div>
       `;
+
+      const existingBanner = document.getElementById('detailErrorBannerSlot');
+      if (existingBanner) existingBanner.remove();
+      if (errorBannerHtml) {
+        const slot = document.createElement('div');
+        slot.id = 'detailErrorBannerSlot';
+        slot.innerHTML = errorBannerHtml;
+        const summaryEl = document.getElementById('detailSummary');
+        summaryEl.parentNode.insertBefore(slot, summaryEl.nextSibling);
+      }
 
       const ev = evaluateLoadSummary(load);
       const stopsHtml = (load.stops || []).map((s, idx) => {
