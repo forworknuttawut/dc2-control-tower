@@ -539,17 +539,6 @@
     .radio-btn.active-pass { background: #dcfce7; border-color: #16a34a; color: #166534; }
     .radio-btn.active-fail { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
 
-    .info-box {
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      color: #1e40af;
-      border-radius: 8px;
-      padding: 9px 11px;
-      font-size: 12px;
-      margin-bottom: 12px;
-      line-height: 1.5;
-    }
-
     /* Toast */
     .toast {
       position: fixed;
@@ -673,10 +662,10 @@
               <div id="rmKeyDisplay" class="stop-key-tag" style="margin-top:4px; display:inline-block;">-</div>
             </div>
             <div class="form-field">
-              <label>สถานะการตรวจสอบ</label>
+              <label>สถานะการตรวจสอบ (ไม่บังคับเลือก · กดซ้ำเพื่อยกเลิก)</label>
               <div class="radio-row">
-                <button type="button" class="radio-btn" id="btnStatusPass" onclick="setRemarkStatus('Pass')">Pass</button>
-                <button type="button" class="radio-btn" id="btnStatusFail" onclick="setRemarkStatus('Not-Pass')">Not-Pass</button>
+                <button type="button" class="radio-btn" id="btnStatusPass" onclick="toggleRemarkStatus('Pass')">Pass</button>
+                <button type="button" class="radio-btn" id="btnStatusFail" onclick="toggleRemarkStatus('Not-Pass')">Not-Pass</button>
               </div>
             </div>
             <div class="form-field">
@@ -718,32 +707,21 @@
   <div class="modal-backdrop" id="epodModal">
     <div class="modal modal-sm">
       <div class="modal-header">
-        <h2>Update EPOD (BaoMove API)</h2>
+        <h2>Update EPOD</h2>
         <button class="modal-close" onclick="closeModal('epodModal')">&times;</button>
       </div>
       <div class="modal-body">
-        <div class="info-box">
-          ระบบจะดึงรายงานทีละวันแล้วนำแถวข้อมูลมาต่อท้ายในชีท <b>delivery_confirmation_report</b> (ไม่ซ้ำหัวตาราง) จากนั้นคัดเฉพาะแถวที่ <b>Status (Col U) = success</b> เพื่อเทียบเวลา <b>Timestamp (EPOD)</b> และ <b>Time check in</b> แล้วเลือกเวลาที่ล่าสุดกว่าแสดงแทนโดยอัตโนมัติ
-        </div>
-        <div class="form-field">
-          <label>ประเภทรายงาน (ล็อกเฉพาะอันแรก)</label>
-          <select disabled>
-            <option selected>รายงานยืนยันจัดส่ง (delivery_confirmation_report)</option>
-          </select>
-        </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-          <div class="form-field">
+          <div class="form-field" style="margin-bottom:0;">
             <label for="epodStartDate">วันที่เริ่มต้น (วัน/เดือน/ปี)</label>
             <input type="date" id="epodStartDate" onchange="updateEpodPreviewText()" />
           </div>
-          <div class="form-field">
+          <div class="form-field" style="margin-bottom:0;">
             <label for="epodEndDate">วันที่สิ้นสุด (วัน/เดือน/ปี)</label>
             <input type="date" id="epodEndDate" onchange="updateEpodPreviewText()" />
           </div>
         </div>
-        <div id="epodRangePreview" style="font-size:12px; color:#334155; background:#f1f5f9; padding:8px 10px; border-radius:6px;">
-          เลือกวันที่เพื่อดูจำนวนรอบดาวน์โหลด
-        </div>
+        <div id="epodRangeError" style="display:none; font-size:12px; color:#b91c1c; font-weight:600; margin-top:8px;"></div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-light" onclick="closeModal('epodModal')">ยกเลิก</button>
@@ -756,19 +734,13 @@
   <div class="modal-backdrop" id="exportModal">
     <div class="modal modal-sm">
       <div class="modal-header">
-        <h2>Export Excel — เลือกวันที่รับงาน</h2>
+        <h2>Export Excel</h2>
         <button class="modal-close" onclick="closeModal('exportModal')">&times;</button>
       </div>
       <div class="modal-body">
-        <div class="info-box">
-          ระบบจะส่งออกข้อมูล <b>ทั้งหมดของวันที่รับงานที่เลือก</b> (1 แถว = 1 จุดส่ง รวม DC2 และสาขาทั้งหมด ครบ 18 คอลัมน์ พร้อม EPOD และ Remark ล่าสุด) โดยไม่ติดตัวกรองบนตาราง
-        </div>
-        <div class="form-field">
+        <div class="form-field" style="margin-bottom:0;">
           <label for="exportPickupDateSelect">วันที่เข้ารับงาน (DD/MM/YYYY)</label>
-          <select id="exportPickupDateSelect" onchange="updateExportPreviewText()"></select>
-        </div>
-        <div id="exportDatePreview" style="font-size:12px; color:#334155; background:#f1f5f9; padding:8px 10px; border-radius:6px;">
-          เลือกวันที่รับงานเพื่อตรวจสอบจำนวนรายการ
+          <select id="exportPickupDateSelect"></select>
         </div>
       </div>
       <div class="modal-footer">
@@ -802,7 +774,7 @@
       sortDcDir: 'none', // 'none' | 'asc' | 'desc'
       activeLdt: null,
       activeStopKey: null,
-      remarkStatus: 'Pass',
+      remarkStatus: '',
       autoCheckTimer: null
     };
 
@@ -1064,30 +1036,36 @@
     function updateEpodPreviewText() {
       const sVal = document.getElementById('epodStartDate').value;
       const eVal = document.getElementById('epodEndDate').value;
-      const previewEl = document.getElementById('epodRangePreview');
+      const errEl = document.getElementById('epodRangeError');
       const btn = document.getElementById('btnRunEpod');
 
       if (!sVal || !eVal) {
-        previewEl.textContent = 'กรุณาเลือกวันที่เริ่มต้นและวันที่สิ้นสุด';
+        if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
         if (btn) btn.disabled = true;
         return;
       }
 
       const days = buildEpodDateList(sVal, eVal);
       if (!days.length) {
-        previewEl.innerHTML = '<span style="color:#b91c1c; font-weight:600;">วันที่เริ่มต้นต้องไม่มากกว่าวันที่สิ้นสุด</span>';
+        if (errEl) {
+          errEl.textContent = 'วันที่เริ่มต้นต้องไม่มากกว่าวันที่สิ้นสุด';
+          errEl.style.display = 'block';
+        }
         if (btn) btn.disabled = true;
         return;
       }
 
       if (days.length > 14) {
-        previewEl.innerHTML = `<span style="color:#b91c1c; font-weight:600;">เลือกได้สูงสุดครั้งละ 14 วัน (ปัจจุบันเลือก ${days.length} วัน)</span>`;
+        if (errEl) {
+          errEl.textContent = `เลือกได้สูงสุดครั้งละ 14 วัน (ปัจจุบันเลือก ${days.length} วัน)`;
+          errEl.style.display = 'block';
+        }
         if (btn) btn.disabled = true;
         return;
       }
 
+      if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
       if (btn) btn.disabled = false;
-      previewEl.innerHTML = `จะดาวน์โหลดทั้งหมด <b>${days.length} รอบ</b>: ${days.map(d => `<code>${d}</code>`).join(', ')}<br/>วางต่อท้ายในชีท <b>delivery_confirmation_report</b> (ไม่ซ้ำหัวตาราง · เช็ค Status = success)`;
     }
 
     async function runUpdateEpod() {
@@ -1621,7 +1599,7 @@
       document.getElementById('rmStoreHeader').textContent = `${stop.stopNo}. ${stop.code} — ${stop.name}`;
       document.getElementById('rmKeyDisplay').textContent = stop.newLoadStop;
 
-      setRemarkStatus(log && log.status ? log.status : 'Pass');
+      setRemarkStatus(log && log.status ? log.status : '');
       document.getElementById('rmRootCause').value = (log && log.rootCause) ? log.rootCause : '';
       document.getElementById('rmPostponed').checked = !!(log && log.isPostponed);
       document.getElementById('rmText').value = (log && log.remark) ? log.remark : '';
@@ -1630,10 +1608,14 @@
         : 'ยังไม่เคยบันทึก Remark สำหรับจุดส่งนี้';
     }
 
+    function toggleRemarkStatus(status) {
+      setRemarkStatus(STATE.remarkStatus === status ? '' : status);
+    }
+
     function setRemarkStatus(status) {
-      STATE.remarkStatus = status;
-      document.getElementById('btnStatusPass').className = 'radio-btn' + (status === 'Pass' ? ' active-pass' : '');
-      document.getElementById('btnStatusFail').className = 'radio-btn' + (status === 'Not-Pass' ? ' active-fail' : '');
+      STATE.remarkStatus = status || '';
+      document.getElementById('btnStatusPass').className = 'radio-btn' + (STATE.remarkStatus === 'Pass' ? ' active-pass' : '');
+      document.getElementById('btnStatusFail').className = 'radio-btn' + (STATE.remarkStatus === 'Not-Pass' ? ' active-fail' : '');
     }
 
     async function submitRemark(isClear) {
@@ -1743,18 +1725,7 @@
         sel.value = activeFilterDate;
       }
 
-      updateExportPreviewText();
       document.getElementById('exportModal').classList.add('open');
-    }
-
-    function updateExportPreviewText() {
-      const selDate = document.getElementById('exportPickupDateSelect').value;
-      const matched = STATE.loads.filter(l => (formatDateDDMMYYYY(l.pickupDate) || 'ไม่ระบุวันที่') === selDate);
-      const totalStops = matched.reduce((acc, l) => acc + (l.stops ? l.stops.length : 0), 0);
-      const totalRows = matched.length + totalStops;
-
-      document.getElementById('exportDatePreview').innerHTML =
-        `วันที่รับงาน <b>${escapeHtml(selDate)}</b>: พบทั้งหมด <b>${matched.length} โหลด</b> (รวม <b>${totalRows} แถว</b> = DC2 ${matched.length} + สาขา ${totalStops})`;
     }
 
     function confirmExportExcel() {
