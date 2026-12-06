@@ -632,7 +632,7 @@
   </header>
 
   <main class="container">
-    <!-- KPI CARDS (3-TIER FOCUS) -->
+    <!-- KPI CARDS -->
     <section class="kpi-grid" id="kpiGrid"></section>
 
     <!-- FILTERS -->
@@ -1203,7 +1203,7 @@
     }
 
     // =========================================================================
-    // MAP STATUS & 3-TIER FOCUS EVALUATION FROM "convert data"
+    // MAP STATUS & FOLLOW-UP EVALUATION FROM "convert data"
     // =========================================================================
     function mapStopFromConvertData(stop) {
       const color = stop.statusColor || '';
@@ -1247,26 +1247,26 @@
       const isComplete = load.totalStops > 0 && load.closedStops >= load.totalStops;
       const isDelivering = !isComplete;
 
-      // กลุ่ม 1 (Critical): Danger / อยู่สาขาเกินเกณฑ์ / ข้ามสาขา (ยังไม่ครบ + ยังไม่บันทึก Remark)
-      const isCriticalUnchecked = !isComplete && !hasLog && (
+      // กลุ่ม 1 (Critical): Danger / อยู่สาขาเกินเกณฑ์ / ข้ามสาขา (คงอยู่แม้บันทึก Remark แล้ว จนกว่าจะกลับสถานะปกติหรือส่งครบ)
+      const isCritical = !isComplete && (
         load.slaAlert1 === 'Danger' || hasOverUnload || hasCross
       );
 
-      // กลุ่ม 2 (Delay): ออกคลังแล้ว + ช่องปัจจุบันสีส้ม (เลย ETA > 1 ชม.) หรือ SLA Alert = Focus (ยังไม่ครบ + ยังไม่บันทึก Remark + ไม่ซ้ำกับ Critical)
-      const isDelayUnchecked = !isComplete && !hasLog && !isCriticalUnchecked && hasDcDeparted && (
+      // กลุ่ม 2 (Delay): ออกคลังแล้ว + ช่องปัจจุบันสีส้ม (เลย ETA > 1 ชม.) หรือ SLA Alert = Focus (คงอยู่แม้บันทึก Remark แล้ว จนกว่าจะกลับสถานะปกติหรือส่งครบ)
+      const isDelay = !isComplete && !isCritical && hasDcDeparted && (
         hasOrangeLateEta || load.slaAlert1 === 'Focus'
       );
 
-      // รวมงานที่ต้องติดตามทั้งหมด (ไม่นับรถที่ยังไม่ออกคลัง DC2)
-      const isFollowUp = isCriticalUnchecked || isDelayUnchecked;
+      // รวมงานที่ต้องติดตามทั้งหมด (ไม่นับรถที่ยังไม่ออกคลัง DC2 และไม่ตัดออกเมื่อบันทึก Remark)
+      const isFollowUp = isCritical || isDelay;
 
       return {
         stopEvals,
         hasDcDeparted,
         isDelivering,
         isFollowUp,
-        isCriticalUnchecked,
-        isDelayUnchecked,
+        isCritical,
+        isDelay,
         hasLog,
         logCount: logEntries.length,
         hasPostponed,
@@ -1342,8 +1342,8 @@
         const ev = evaluateLoadSummary(load);
         if (ev.isDelivering) delivering++;
         if (ev.isFollowUp) followUp++;
-        if (ev.isCriticalUnchecked) critical++;
-        if (ev.isDelayUnchecked) delay++;
+        if (ev.isCritical) critical++;
+        if (ev.isDelay) delay++;
         if (ev.isComplete) complete++;
         if (ev.hasLog) checked++;
         if (ev.hasPostponed) postponed++;
@@ -1352,7 +1352,7 @@
       const isFollowUpActive = ['followup', 'critical', 'delay'].includes(STATE.kpiFilter);
 
       const followUpCardHtml = `
-        <div class="kpi-card kpi-red ${isFollowUpActive ? 'active' : ''}" onclick="setKpiFilter('followup')" title="คลิกเพื่อดูงานที่ต้องติดตามทั้งหมด หรือกดเลือก Critical / Delay">
+        <div class="kpi-card kpi-red ${isFollowUpActive ? 'active' : ''}" onclick="setKpiFilter('followup')" title="คลิกเพื่อดูงานที่ต้องติดตามทั้งหมด (คงอยู่จนกว่าจะกลับสถานะปกติ) หรือกดเลือก Critical / Delay">
           <div class="kpi-label">งานที่ต้องติดตาม</div>
           <div class="kpi-followup-row">
             <div class="kpi-value" style="margin-top:0;">${followUp}</div>
@@ -1431,8 +1431,8 @@
         const ev = evaluateLoadSummary(load);
         if (STATE.kpiFilter === 'delivering' && !ev.isDelivering) return false;
         if (STATE.kpiFilter === 'followup' && !ev.isFollowUp) return false;
-        if (STATE.kpiFilter === 'critical' && !ev.isCriticalUnchecked) return false;
-        if (STATE.kpiFilter === 'delay' && !ev.isDelayUnchecked) return false;
+        if (STATE.kpiFilter === 'critical' && !ev.isCritical) return false;
+        if (STATE.kpiFilter === 'delay' && !ev.isDelay) return false;
         if (STATE.kpiFilter === 'complete' && !ev.isComplete) return false;
         if (STATE.kpiFilter === 'checked' && !ev.hasLog) return false;
         if (STATE.kpiFilter === 'postponed' && !ev.hasPostponed) return false;
