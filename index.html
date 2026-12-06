@@ -1252,10 +1252,9 @@
         load.slaAlert1 === 'Danger' || hasOverUnload || hasCross
       );
 
-      // กลุ่ม 2 (Delay): ออกคลังแล้ว + เลย ETA / Focus / Delay > 60 น. (ยังไม่ครบ + ยังไม่เช็ค + ไม่ซ้ำกับ Critical)
-      const hasHeavyDelay = typeof load.delayMin === 'number' && !isNaN(load.delayMin) && load.delayMin > 60;
+      // กลุ่ม 2 (Delay): ออกคลังแล้ว + ช่องปัจจุบันสีส้ม (เลย ETA > 1 ชม.) หรือ SLA Alert = Focus (ยังไม่ครบ + ยังไม่บันทึก Remark + ไม่ซ้ำกับ Critical)
       const isDelayUnchecked = !isComplete && !hasLog && !isCriticalUnchecked && hasDcDeparted && (
-        hasOrangeLateEta || load.slaAlert1 === 'Focus' || hasHeavyDelay
+        hasOrangeLateEta || load.slaAlert1 === 'Focus'
       );
 
       // รวมงานที่ต้องติดตามทั้งหมด (ไม่นับรถที่ยังไม่ออกคลัง DC2)
