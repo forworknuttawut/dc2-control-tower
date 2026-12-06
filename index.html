@@ -818,7 +818,7 @@
     // CONFIGURATION
     // =========================================================================
     const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygRT9zKTiefr-wJXg8tuw47_m6keiGlWBtK_tI6jieIpRc48po54gU8bWdT53Af6VU/exec'; // ใส่ Web App URL (/exec) หากโฮสต์แยกภายนอก
-    const AUTO_CHECK_INTERVAL_MS = 60000;
+    const AUTO_CHECK_INTERVAL_MS = 300000;
 
     const STATE = {
       apiUrl: '',
@@ -1203,8 +1203,17 @@
         }
 
         closeModal('epodModal');
-        showToast(`อัปเดต EPOD และคำนวณ convert data สำเร็จ (${res.daysProcessed} วัน · ${res.totalRowsAppended} แถว)`, 'success');
-        await fetchDataFromBackend(true, false);
+        if (res.noChanges) {
+          showToast(`ตรวจสอบ EPOD แล้ว (${res.daysProcessed} วัน) — ข้อมูลเหมือนเดิมทั้งหมด (${res.unchangedCount || 0} แถว) ไม่มีการเขียนทับ`, 'info');
+        } else {
+          const summaryParts = [];
+          if (res.updatedCount > 0) summaryParts.push(`เขียนทับ ${res.updatedCount} แถว`);
+          if (res.appendedCount > 0) summaryParts.push(`เพิ่มใหม่ ${res.appendedCount} แถว`);
+          if (res.unchangedCount > 0) summaryParts.push(`เหมือนเดิม ${res.unchangedCount} แถว`);
+          const summaryText = summaryParts.length ? summaryParts.join(' · ') : `${res.totalRowsAppended || 0} แถว`;
+          showToast(`อัปเดต EPOD สำเร็จ (${res.daysProcessed} วัน · ${summaryText})`, 'success');
+          await fetchDataFromBackend(true, false);
+        }
       } catch (err) {
         console.error('Update EPOD error:', err);
         showToast('Update EPOD ไม่สำเร็จ: ' + err.message, 'error');
