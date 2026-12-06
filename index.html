@@ -139,23 +139,28 @@
       max-width: 100%;
     }
 
-    /* KPI Strip (5 Cards — รวม 3 กลุ่มไว้ในการ์ดงานที่ต้องติดตาม) */
+    /* KPI Strip (6 Cards ขนาดเท่ากันสมดุลทุกใบ) */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 9px;
       margin-bottom: 12px;
     }
-    @media (min-width: 1024px) {
+    @media (min-width: 768px) {
       .kpi-grid {
-        grid-template-columns: 1fr 2.4fr 1fr 1fr 1fr;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+    @media (min-width: 1180px) {
+      .kpi-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
       }
     }
     .kpi-card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 9px 11px;
+      padding: 10px 12px;
       cursor: pointer;
       display: flex;
       flex-direction: column;
@@ -168,38 +173,42 @@
       box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.2);
     }
     .kpi-label { font-size: 11px; color: var(--muted); font-weight: 700; }
-    .kpi-sub { font-size: 10px; color: #94a3b8; margin-top: 2px; }
-    .kpi-value { font-size: 22px; font-weight: 700; margin-top: 2px; line-height: 1.15; }
+    .kpi-value { font-size: 22px; font-weight: 700; margin-top: 4px; line-height: 1.15; }
+    .kpi-sky .kpi-value { color: #0284c7; }
     .kpi-red .kpi-value { color: #dc2626; }
     .kpi-red { border-left: 3px solid #dc2626; }
     .kpi-green .kpi-value { color: #16a34a; }
     .kpi-blue .kpi-value { color: #2563eb; }
     .kpi-purple .kpi-value { color: #7c3aed; }
 
-    /* Sub-pills inside งานที่ต้องติดตาม */
-    .kpi-followup-head {
+    /* Sub-pills inside งานที่ต้องติดตาม (Critical / Delay) */
+    .kpi-followup-row {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
     }
     .kpi-sub-pills {
       display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-top: 6px;
+      flex-wrap: nowrap;
+      gap: 4px;
+      align-items: center;
     }
     .kpi-sub-pill {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 3px 8px;
+      gap: 3px;
+      padding: 2px 6px;
       border-radius: 6px;
       font-size: 11px;
       font-weight: 600;
       border: 1px solid transparent;
       cursor: pointer;
       font-family: inherit;
+      white-space: nowrap;
+      flex-shrink: 0;
       transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
     .sub-pill-red { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
@@ -209,10 +218,6 @@
     .sub-pill-orange { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
     .sub-pill-orange:hover { background: #ffedd5; }
     .sub-pill-orange.active { background: #ea580c; color: #fff; border-color: #ea580c; }
-
-    .sub-pill-slate { background: #f8fafc; color: #475569; border-color: #cbd5e1; }
-    .sub-pill-slate:hover { background: #e2e8f0; }
-    .sub-pill-slate.active { background: #475569; color: #fff; border-color: #475569; }
 
     /* Filter Bar */
     .filter-bar {
@@ -284,7 +289,7 @@
     .lg-orange { background: var(--orange-bg); color: var(--orange-text); border-color: var(--orange-border); }
     .lg-red { background: var(--red-bg); color: var(--red-text); border-color: var(--red-border); }
     .lg-cross { background: #fff; color: #b91c1c; border: 2px solid #dc2626; }
-    .lg-purple { background: var(--purple-bg); color: var(--purple-text); border-color: var(--purple-border); }
+    .lg-purple { background: transparent; color: #64748b; border-color: transparent; font-weight: 500; }
 
     /* Table Wrapper */
     .table-wrap {
@@ -320,7 +325,7 @@
     }
     tbody tr:hover td { background-color: #f8fafc; }
 
-    /* Sticky left columns (11 cols: LDT .. Delay .. Remark) */
+    /* Sticky left columns (10 cols: LDT .. SLA Alert .. Remark) */
     .col-sticky-0  { position: sticky; left: 0px;   z-index: 10; background: #fff; width: 122px; min-width: 122px; max-width: 122px; text-align: left; overflow: hidden; text-overflow: ellipsis; }
     .col-sticky-1  { position: sticky; left: 122px; z-index: 10; background: #fff; width: 48px;  min-width: 48px;  max-width: 48px; }
     .col-sticky-2  { position: sticky; left: 170px; z-index: 10; background: #fff; width: 80px;  min-width: 80px;  max-width: 80px; overflow: hidden; text-overflow: ellipsis; }
@@ -330,12 +335,11 @@
     .col-sticky-6  { position: sticky; left: 496px; z-index: 10; background: #fff; width: 78px;  min-width: 78px;  max-width: 78px; text-align: left; overflow: hidden; text-overflow: ellipsis; }
     .col-sticky-7  { position: sticky; left: 574px; z-index: 10; background: #fff; width: 54px;  min-width: 54px;  max-width: 54px; }
     .col-sticky-8  { position: sticky; left: 628px; z-index: 10; background: #fff; width: 68px;  min-width: 68px;  max-width: 68px; }
-    .col-sticky-9  { position: sticky; left: 696px; z-index: 10; background: #fff; width: 100px; min-width: 100px; max-width: 100px; }
-    .col-sticky-10 { position: sticky; left: 796px; z-index: 10; background: #fff; width: 56px;  min-width: 56px;  max-width: 56px; border-right: 2px solid #94a3b8; }
+    .col-sticky-9  { position: sticky; left: 696px; z-index: 10; background: #fff; width: 56px;  min-width: 56px;  max-width: 56px; border-right: 2px solid #94a3b8; }
 
     thead .col-sticky-0, thead .col-sticky-1, thead .col-sticky-2, thead .col-sticky-3,
     thead .col-sticky-4, thead .col-sticky-5, thead .col-sticky-6, thead .col-sticky-7,
-    thead .col-sticky-8, thead .col-sticky-9, thead .col-sticky-10 {
+    thead .col-sticky-8, thead .col-sticky-9 {
       z-index: 30;
       background: #f1f5f9;
     }
@@ -347,9 +351,6 @@
       text-decoration: none;
     }
     .ldt-link:hover { text-decoration: underline; }
-    .sortable { cursor: pointer; user-select: none; }
-    .sortable:hover { background: #e2e8f0 !important; }
-    .sort-active { color: #0f766e !important; background: #e2e8f0 !important; }
 
     /* Badges */
     .badge {
@@ -362,22 +363,7 @@
     .b-danger { background: var(--red-bg); color: var(--red-text); }
     .b-focus { background: var(--orange-bg); color: var(--orange-text); }
     .b-ok { background: var(--green-bg); color: var(--green-text); }
-    .b-nodata { background: var(--purple-bg); color: var(--purple-text); }
-
-    /* Delay Badges */
-    .delay-pill {
-      display: inline-block;
-      padding: 2px 7px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 700;
-    }
-    .d-red { background: var(--red-bg); color: var(--red-text); border: 1px solid var(--red-border); }
-    .d-orange { background: var(--orange-bg); color: var(--orange-text); border: 1px solid var(--orange-border); }
-    .d-amber { background: #fef9c3; color: #854d0e; border: 1px solid #fde047; }
-    .d-green { background: #f0fdf4; color: #166534; }
-    .d-wait { background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1; font-weight: 600; }
-    .d-none { color: #94a3b8; font-weight: 500; }
+    .b-nodata { background: transparent; color: #64748b; font-weight: 500; }
 
     .remark-btn {
       border: 1px solid #cbd5e1;
@@ -415,7 +401,7 @@
     .st-gray { background: var(--gray-bg); color: var(--gray-text); border-color: #cbd5e1; }
     .st-orange { background: var(--orange-bg); color: var(--orange-text); border-color: var(--orange-border); }
     .st-red { background: var(--red-bg); color: var(--red-text); border-color: var(--red-border); }
-    .st-purple { background: var(--purple-bg); color: var(--purple-text); border-color: var(--purple-border); }
+    .st-purple { background: transparent; color: #94a3b8; border-color: transparent; font-weight: 500; }
     .st-cross { border: 2px solid #dc2626 !important; }
     .stop-empty { color: #cbd5e1; }
 
@@ -521,7 +507,7 @@
     .stop-card.bar-sky { border-left-color: #0284c7; }
     .stop-card.bar-orange { border-left-color: #ea580c; }
     .stop-card.bar-red { border-left-color: #dc2626; }
-    .stop-card.bar-purple { border-left-color: #9333ea; }
+    .stop-card.bar-purple { border-left-color: #cbd5e1; }
 
     .stop-card-head {
       display: flex;
@@ -831,7 +817,6 @@
       serverTime: '',
       loads: [],
       kpiFilter: 'all',
-      sortMode: 'default', // 'default' (DC2 น้อย->มาก) | 'delay_desc' (Delay หนักสุดไว้บน)
       activeLdt: null,
       activeStopKey: null,
       remarkStatus: '',
@@ -1249,66 +1234,38 @@
       return { colorClass: 'st-gray', barClass: '', displayTime: planDisplayTime, alertType: 'waiting', alertText, isProblem: false };
     }
 
-    function getDelayBadgeHtml(load) {
-      const text = load.delayText || '-';
-      const mins = (typeof load.delayMin === 'number' && !isNaN(load.delayMin)) ? load.delayMin : null;
-
-      if (!text || text === '-') {
-        return '<span class="delay-pill d-none">-</span>';
-      }
-      if (text === 'รอออกคลัง') {
-        return '<span class="delay-pill d-wait">รอออกคลัง</span>';
-      }
-      if (text === 'ตรงเวลา') {
-        return '<span class="delay-pill d-green">ตรงเวลา</span>';
-      }
-      if (text.indexOf('เกินลง') === 0) {
-        return `<span class="delay-pill d-red">${escapeHtml(text)}</span>`;
-      }
-      if (mins !== null && mins > 60) {
-        return `<span class="delay-pill d-orange">${escapeHtml(text)}</span>`;
-      }
-      if (mins !== null && mins > 0) {
-        return `<span class="delay-pill d-amber">${escapeHtml(text)}</span>`;
-      }
-      return `<span class="delay-pill d-none">${escapeHtml(text)}</span>`;
-    }
-
     function evaluateLoadSummary(load) {
       const stopEvals = (load.stops || []).map(s => mapStopFromConvertData(s));
       const hasOverUnload = stopEvals.some(e => e.alertType === 'over_unload');
       const hasCross = stopEvals.some(e => e.alertType === 'cross');
       const hasOrangeLateEta = stopEvals.some(e => e.alertType === 'late_eta');
-      const hasAnyTouched = (load.stops || []).some(s => !!(s.checkIn || s.checkInFull || s.closePod || s.epodFull));
       const hasDcDeparted = !!(load.hasDcDeparted || load.dcDepartFull || load.dcActualFinish);
 
       const logEntries = Object.values(load.stopLogs || {}).filter(l => l && (l.checked || l.remark || l.rootCause || l.status || l.isPostponed));
       const hasLog = logEntries.length > 0;
       const hasPostponed = logEntries.some(l => l.isPostponed);
       const isComplete = load.totalStops > 0 && load.closedStops >= load.totalStops;
+      const isDelivering = !isComplete;
 
-      // กลุ่ม 1 (วิกฤตต้องโทรด่วน): Danger / อยู่สาขาเกินเกณฑ์ / ข้ามสาขา (ยังไม่ครบ + ยังไม่บันทึก Remark)
+      // กลุ่ม 1 (Critical): Danger / อยู่สาขาเกินเกณฑ์ / ข้ามสาขา (ยังไม่ครบ + ยังไม่บันทึก Remark)
       const isCriticalUnchecked = !isComplete && !hasLog && (
         load.slaAlert1 === 'Danger' || hasOverUnload || hasCross
       );
 
-      // กลุ่ม 2 (วิ่งล่าช้า > 1 ชม.): ออกคลังแล้ว + เลย ETA / Focus / Delay > 60 น. (ยังไม่ครบ + ยังไม่เช็ค + ไม่ซ้ำกับกลุ่มวิกฤต)
+      // กลุ่ม 2 (Delay): ออกคลังแล้ว + เลย ETA / Focus / Delay > 60 น. (ยังไม่ครบ + ยังไม่เช็ค + ไม่ซ้ำกับ Critical)
       const hasHeavyDelay = typeof load.delayMin === 'number' && !isNaN(load.delayMin) && load.delayMin > 60;
       const isDelayUnchecked = !isComplete && !hasLog && !isCriticalUnchecked && hasDcDeparted && (
         hasOrangeLateEta || load.slaAlert1 === 'Focus' || hasHeavyDelay
       );
 
-      // กลุ่ม 3 (ยังไม่ออกคลัง DC2): DC2 = - และยังไม่มีเช็คอิน/ปิดงาน (ยังไม่ครบ + ยังไม่เช็ค + ไม่ซ้ำกับกลุ่มวิกฤต)
-      const isNotDeparted = !isComplete && !hasLog && !isCriticalUnchecked && !hasDcDeparted && !hasAnyTouched;
-
-      // รวมงานที่ต้องติดตามทั้งหมด (3 กลุ่มย่อยไม่นับซ้ำกัน)
-      const isFollowUp = isCriticalUnchecked || isDelayUnchecked || isNotDeparted;
+      // รวมงานที่ต้องติดตามทั้งหมด (ไม่นับรถที่ยังไม่ออกคลัง DC2)
+      const isFollowUp = isCriticalUnchecked || isDelayUnchecked;
 
       return {
         stopEvals,
         hasDcDeparted,
+        isDelivering,
         isFollowUp,
-        isNotDeparted,
         isCriticalUnchecked,
         isDelayUnchecked,
         hasLog,
@@ -1354,25 +1311,17 @@
       document.getElementById('fSubcon').value = '';
       document.getElementById('fSearch').value = '';
       STATE.kpiFilter = 'all';
-      STATE.sortMode = 'default';
-      buildTableHeader();
       renderAll();
     }
 
     function setKpiFilter(mode, ev) {
       if (ev) ev.stopPropagation();
-      if (mode === 'critical' || mode === 'delay' || mode === 'not_departed') {
+      if (mode === 'critical' || mode === 'delay') {
         STATE.kpiFilter = (STATE.kpiFilter === mode) ? 'followup' : mode;
       } else {
         STATE.kpiFilter = (STATE.kpiFilter === mode) ? 'all' : mode;
       }
       renderAll();
-    }
-
-    function toggleDelaySort() {
-      STATE.sortMode = (STATE.sortMode === 'delay_desc') ? 'default' : 'delay_desc';
-      buildTableHeader();
-      renderTable();
     }
 
     function renderAll() {
@@ -1382,76 +1331,69 @@
 
     function renderKpiCards() {
       let total = STATE.loads.length;
+      let delivering = 0;
       let followUp = 0;
       let critical = 0;
       let delay = 0;
-      let notDeparted = 0;
       let complete = 0;
       let checked = 0;
       let postponed = 0;
 
       STATE.loads.forEach(load => {
         const ev = evaluateLoadSummary(load);
+        if (ev.isDelivering) delivering++;
         if (ev.isFollowUp) followUp++;
         if (ev.isCriticalUnchecked) critical++;
         if (ev.isDelayUnchecked) delay++;
-        if (ev.isNotDeparted) notDeparted++;
         if (ev.isComplete) complete++;
         if (ev.hasLog) checked++;
         if (ev.hasPostponed) postponed++;
       });
 
-      const isFollowUpActive = ['followup', 'critical', 'delay', 'not_departed'].includes(STATE.kpiFilter);
+      const isFollowUpActive = ['followup', 'critical', 'delay'].includes(STATE.kpiFilter);
 
       const followUpCardHtml = `
-        <div class="kpi-card kpi-red ${isFollowUpActive ? 'active' : ''}" onclick="setKpiFilter('followup')" title="คลิกเพื่อดูงานที่ต้องติดตามทั้งหมด หรือกดเลือกกลุ่มย่อยด้านล่าง">
-          <div class="kpi-followup-head">
-            <div class="kpi-label">งานที่ต้องติดตาม</div>
+        <div class="kpi-card kpi-red ${isFollowUpActive ? 'active' : ''}" onclick="setKpiFilter('followup')" title="คลิกเพื่อดูงานที่ต้องติดตามทั้งหมด หรือกดเลือก Critical / Delay">
+          <div class="kpi-label">งานที่ต้องติดตาม</div>
+          <div class="kpi-followup-row">
             <div class="kpi-value" style="margin-top:0;">${followUp}</div>
-          </div>
-          <div class="kpi-sub-pills">
-            <button type="button" class="kpi-sub-pill sub-pill-red ${STATE.kpiFilter === 'critical' ? 'active' : ''}" onclick="setKpiFilter('critical', event)" title="Danger / อยู่สาขาเกินเกณฑ์ / ข้ามสาขา">
-              วิกฤต <b>${critical}</b>
-            </button>
-            <button type="button" class="kpi-sub-pill sub-pill-orange ${STATE.kpiFilter === 'delay' ? 'active' : ''}" onclick="setKpiFilter('delay', event)" title="ออกคลังแล้ว · เลย ETA > 1 ชม. / Focus">
-              วิ่งล่าช้า <b>${delay}</b>
-            </button>
-            <button type="button" class="kpi-sub-pill sub-pill-slate ${STATE.kpiFilter === 'not_departed' ? 'active' : ''}" onclick="setKpiFilter('not_departed', event)" title="DC2 = - (รอปล่อยรถ)">
-              ไม่ออกคลัง <b>${notDeparted}</b>
-            </button>
+            <div class="kpi-sub-pills">
+              <button type="button" class="kpi-sub-pill sub-pill-red ${STATE.kpiFilter === 'critical' ? 'active' : ''}" onclick="setKpiFilter('critical', event)" title="Danger / อยู่สาขาเกินเกณฑ์ / ข้ามสาขา">
+                Critical <b>${critical}</b>
+              </button>
+              <button type="button" class="kpi-sub-pill sub-pill-orange ${STATE.kpiFilter === 'delay' ? 'active' : ''}" onclick="setKpiFilter('delay', event)" title="ออกคลังแล้ว · เลย ETA > 1 ชม. / Focus">
+                Delay <b>${delay}</b>
+              </button>
+            </div>
           </div>
         </div>
       `;
 
       const sideCards = [
-        { key: 'all',       label: 'โหลดทั้งหมด',       sub: 'ทุกรายการ',            val: total,     cls: '' },
-        { key: 'complete',  label: 'ส่งครบแล้ว',         sub: 'ปิด EPOD ครบทุกสาขา', val: complete,  cls: 'kpi-green' },
-        { key: 'checked',   label: 'บันทึก Remark แล้ว', sub: 'มีโน้ตติดตามแล้ว',     val: checked,   cls: 'kpi-blue' },
-        { key: 'postponed', label: 'มีสาขาเลื่อนส่ง',     sub: 'ติ๊กเลื่อนส่งสาขา',    val: postponed, cls: 'kpi-purple' }
+        { key: 'all',        label: 'โหลดทั้งหมด',       val: total,      cls: '' },
+        { key: 'delivering', label: 'กำลังจัดส่ง',        val: delivering, cls: 'kpi-sky' },
+        { key: 'complete',   label: 'ส่งครบแล้ว',         val: complete,   cls: 'kpi-green' },
+        { key: 'checked',    label: 'บันทึก Remark แล้ว', val: checked,    cls: 'kpi-blue' },
+        { key: 'postponed',  label: 'มีสาขาเลื่อนส่ง',     val: postponed,  cls: 'kpi-purple' }
       ];
 
       const renderSimpleCard = (c) => `
         <div class="kpi-card ${c.cls} ${STATE.kpiFilter === c.key ? 'active' : ''}" onclick="setKpiFilter('${c.key}')">
-          <div>
-            <div class="kpi-label">${c.label}</div>
-            <div class="kpi-value">${c.val}</div>
-          </div>
-          <div class="kpi-sub">${c.sub}</div>
+          <div class="kpi-label">${c.label}</div>
+          <div class="kpi-value">${c.val}</div>
         </div>
       `;
 
       document.getElementById('kpiGrid').innerHTML =
         renderSimpleCard(sideCards[0]) +
-        followUpCardHtml +
         renderSimpleCard(sideCards[1]) +
+        followUpCardHtml +
         renderSimpleCard(sideCards[2]) +
-        renderSimpleCard(sideCards[3]);
+        renderSimpleCard(sideCards[3]) +
+        renderSimpleCard(sideCards[4]);
     }
 
     function buildTableHeader() {
-      const delayArrow = STATE.sortMode === 'delay_desc' ? ' ▼' : ' ⇅';
-      const delayCls = 'col-sticky-9 sortable' + (STATE.sortMode === 'delay_desc' ? ' sort-active' : '');
-
       const cols = [
         { label: 'LDT',        cls: 'col-sticky-0' },
         { label: 'SLA',        cls: 'col-sticky-1' },
@@ -1462,15 +1404,10 @@
         { label: 'จังหวัดส่ง',   cls: 'col-sticky-6' },
         { label: 'สถานะ',      cls: 'col-sticky-7' },
         { label: 'SLA Alert',  cls: 'col-sticky-8' },
-        { label: 'Delay' + delayArrow, cls: delayCls, onclick: 'toggleDelaySort()', title: 'คลิกเพื่อสลับเรียงตาม Delay หนักสุดไว้บนสุด / กลับไปเรียงตามเวลาออกคลัง DC2' },
-        { label: 'Remark',     cls: 'col-sticky-10' }
+        { label: 'Remark',     cls: 'col-sticky-9' }
       ];
 
-      let html = cols.map(c => {
-        const oc = c.onclick ? ` onclick="${c.onclick}"` : '';
-        const tt = c.title ? ` title="${escapeHtml(c.title)}"` : '';
-        return `<th class="${c.cls}"${oc}${tt}>${c.label}</th>`;
-      }).join('');
+      let html = cols.map(c => `<th class="${c.cls}">${c.label}</th>`).join('');
 
       html += `<th>DC2</th>`;
       for (let i = 1; i <= 18; i++) {
@@ -1493,10 +1430,10 @@
         if (fSub && load.subcon !== fSub) return false;
 
         const ev = evaluateLoadSummary(load);
+        if (STATE.kpiFilter === 'delivering' && !ev.isDelivering) return false;
         if (STATE.kpiFilter === 'followup' && !ev.isFollowUp) return false;
         if (STATE.kpiFilter === 'critical' && !ev.isCriticalUnchecked) return false;
         if (STATE.kpiFilter === 'delay' && !ev.isDelayUnchecked) return false;
-        if (STATE.kpiFilter === 'not_departed' && !ev.isNotDeparted) return false;
         if (STATE.kpiFilter === 'complete' && !ev.isComplete) return false;
         if (STATE.kpiFilter === 'checked' && !ev.hasLog) return false;
         if (STATE.kpiFilter === 'postponed' && !ev.hasPostponed) return false;
@@ -1517,14 +1454,7 @@
         const doneB = (b.totalStops > 0 && b.closedStops >= b.totalStops) ? 1 : 0;
         if (doneA !== doneB) return doneA - doneB;
 
-        // หากเลือกเรียงตาม Delay หนักสุดไว้บนสุด
-        if (STATE.sortMode === 'delay_desc') {
-          const da = (typeof a.delayMin === 'number' && !isNaN(a.delayMin)) ? a.delayMin : -999999;
-          const db = (typeof b.delayMin === 'number' && !isNaN(b.delayMin)) ? b.delayMin : -999999;
-          if (da !== db) return db - da;
-        }
-
-        // ค่าเริ่มต้น (และตัวตัดเชือก): เรียงตามวันที่ + เวลาออกคลัง DC2 จากน้อยไปมาก
+        // เรียงตามวันที่ + เวลาออกคลัง DC2 จากน้อยไปมาก
         const ta = parseDcDepartTimestamp(a);
         const tb = parseDcDepartTimestamp(b);
         if (ta === null && tb === null) return (a.origIdx || 0) - (b.origIdx || 0);
@@ -1537,15 +1467,14 @@
 
     function renderTable() {
       const rows = getFilteredLoads();
-      const sortLabel = STATE.sortMode === 'delay_desc' ? ' · เรียงตาม Delay มาก ➔ น้อย' : ' · เรียงตามเวลาออกคลัง DC2';
-      document.getElementById('tableCountInfo').textContent = `แสดง ${rows.length} / ${STATE.loads.length} โหลด${sortLabel}`;
+      document.getElementById('tableCountInfo').textContent = `แสดง ${rows.length} / ${STATE.loads.length} โหลด · เรียงตามเวลาออกคลัง DC2`;
 
       if (!rows.length) {
         const emptyMsg = !isBackendConfigured()
           ? 'ยังไม่ได้เชื่อมต่อ Google Apps Script API (กรุณาใส่ Web App URL ในตัวแปร DEFAULT_APPS_SCRIPT_URL ของไฟล์ index.html)'
           : 'ไม่พบข้อมูลโหลดในชีท convert data หรือไม่ตรงตามเงื่อนไขที่เลือก';
         document.getElementById('tableBody').innerHTML = `
-          <tr><td colspan="30" style="padding:28px; color:#64748b;">${emptyMsg}</td></tr>
+          <tr><td colspan="29" style="padding:28px; color:#64748b;">${emptyMsg}</td></tr>
         `;
         return;
       }
@@ -1587,8 +1516,7 @@
             <td class="col-sticky-6" title="${escapeHtml(load.province)}">${escapeHtml(load.province)}</td>
             <td class="col-sticky-7"><b>${load.closedStops}/${load.totalStops}</b></td>
             <td class="col-sticky-8" title="${escapeHtml(load.slaAlertReason || '')}"><span class="badge ${slaClass}">${escapeHtml(load.slaAlert1)}</span></td>
-            <td class="col-sticky-9">${getDelayBadgeHtml(load)}</td>
-            <td class="col-sticky-10">
+            <td class="col-sticky-9">
               <button class="remark-btn ${ev.hasLog ? 'has-log' : ''}" onclick="openTruckDetail('${escapeJs(load.ldt)}')">${remarkBtnLabel}</button>
             </td>
             <td><b>${escapeHtml(load.dcActualFinish || '-')}</b></td>
@@ -1634,7 +1562,6 @@
         <span><b>วันที่รับงาน:</b> ${escapeHtml(formatDateDDMMYYYY(load.pickupDate) || '-')}</span>
         <span><b>ออกคลัง DC2 (EPOD):</b> ${escapeHtml(load.dcDepartFull || load.dcActualFinish || '-')}</span>
         <span title="${escapeHtml(load.slaAlertReason || '')}"><b>SLA:</b> ${escapeHtml(load.slaType)} (${escapeHtml(load.slaAlert1)})</span>
-        <span><b>Delay ล่าสุด:</b> ${getDelayBadgeHtml(load)}</span>
       `;
 
       const ev = evaluateLoadSummary(load);
