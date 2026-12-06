@@ -356,15 +356,6 @@
     .st-red { background: var(--red-bg); color: var(--red-text); border-color: var(--red-border); }
     .st-purple { background: var(--purple-bg); color: var(--purple-text); border-color: var(--purple-border); }
     .st-cross { border: 2px solid #dc2626 !important; }
-    .api-dot {
-      display: inline-block;
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #2563eb;
-      margin-left: 3px;
-      vertical-align: middle;
-    }
     .stop-empty { color: #cbd5e1; }
 
     /* Modal Backdrop */
@@ -497,16 +488,6 @@
     .alert-text-red { color: #b91c1c; font-weight: 700; }
     .alert-text-orange { color: #c2410c; font-weight: 700; }
     .alert-text-muted { color: #64748b; }
-    .api-tag {
-      display: inline-block;
-      font-size: 10px;
-      font-weight: 700;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: #dbeafe;
-      color: #1d4ed8;
-      margin-left: 4px;
-    }
 
     /* Remark Form Panel */
     .remark-panel {
@@ -600,7 +581,6 @@
       <span class="brand-badge">DC2 LIVE</span>
       <div>
         <h1>DC2 Control Tower — Live Monitor</h1>
-        <div class="brand-sub">Overall report + Distance Matrix · EPOD เทียบ delivery_confirmation_report · Remark ผูก New load + Stop</div>
       </div>
     </div>
     <div class="top-actions">
@@ -609,7 +589,7 @@
         <span id="syncStatusText">Update --:--</span>
       </span>
       <button class="btn btn-epod" id="btnOpenEpod" onclick="openEpodModal()">Update EPOD</button>
-      <button class="btn btn-export" onclick="openExportModal()">Export Excel (18 Col)</button>
+      <button class="btn btn-export" onclick="openExportModal()">Export Excel</button>
       <button class="btn btn-ghost" id="btnManualRefresh" onclick="fetchDataFromBackend(true)">รีเฟรช</button>
     </div>
   </header>
@@ -659,7 +639,6 @@
         <span class="lg-chip lg-red">อยู่สาขาเกินเกณฑ์</span>
         <span class="lg-chip lg-cross">ไม่ได้ปิดงาน (Cross)</span>
         <span class="lg-chip lg-purple">No data</span>
-        <span><span class="api-dot"></span> = EPOD ล่าสุดจาก API</span>
       </div>
       <div id="tableCountInfo">แสดง 0 โหลด</div>
     </div>
@@ -687,11 +666,11 @@
         <div class="detail-grid">
           <div id="detailStopsList"></div>
           <div class="remark-panel">
-            <h3>บันทึก Remark รายสาขา (เขียนทับคีย์เดิม)</h3>
+            <h3>บันทึก Remark รายสาขา</h3>
             <div class="form-field">
               <label>สาขาที่เลือก</label>
               <div id="rmStoreHeader" style="font-weight:700; font-size:13px;">-</div>
-              <div id="rmKeyDisplay" class="stop-key-tag" style="margin-top:4px; display:inline-block;">New load + Stop: -</div>
+              <div id="rmKeyDisplay" class="stop-key-tag" style="margin-top:4px; display:inline-block;">-</div>
             </div>
             <div class="form-field">
               <label>สถานะการตรวจสอบ</label>
@@ -722,7 +701,7 @@
             </div>
             <div class="form-field">
               <label for="rmText">Remark หน้างาน</label>
-              <textarea id="rmText" placeholder="พิมพ์รายละเอียดเพิ่มเติม... (การบันทึกซ้ำจุดเดิมจะเขียนทับค่าเดิมทันที)"></textarea>
+              <textarea id="rmText" placeholder="พิมพ์รายละเอียดเพิ่มเติม..."></textarea>
             </div>
             <div id="rmSavedMeta" style="font-size:11px; color:#64748b; margin-bottom:10px;"></div>
             <div style="display:flex; gap:8px; justify-content:flex-end;">
@@ -744,7 +723,7 @@
       </div>
       <div class="modal-body">
         <div class="info-box">
-          ระบบจะดึงรายงานทีละวันแล้วนำแถวข้อมูลมาต่อท้ายในชีท <b>delivery_confirmation_report</b> (ไม่ซ้ำหัวตาราง) จากนั้นคัดเฉพาะแถวที่ <b>Status (Col U) = success</b> เพื่อเทียบเวลา <b>Timestamp (EPOD)</b> ระหว่าง <b>Distance Matrix (Col BZ)</b> กับ <b>delivery_confirmation_report (Col K)</b> แล้วเลือกเวลาที่ล่าสุดกว่าแสดงแทนโดยอัตโนมัติ
+          ระบบจะดึงรายงานทีละวันแล้วนำแถวข้อมูลมาต่อท้ายในชีท <b>delivery_confirmation_report</b> (ไม่ซ้ำหัวตาราง) จากนั้นคัดเฉพาะแถวที่ <b>Status (Col U) = success</b> เพื่อเทียบเวลา <b>Timestamp (EPOD)</b> และ <b>Time check in</b> แล้วเลือกเวลาที่ล่าสุดกว่าแสดงแทนโดยอัตโนมัติ
         </div>
         <div class="form-field">
           <label>ประเภทรายงาน (ล็อกเฉพาะอันแรก)</label>
@@ -777,7 +756,7 @@
   <div class="modal-backdrop" id="exportModal">
     <div class="modal modal-sm">
       <div class="modal-header">
-        <h2>Export Excel (18 คอลัมน์) — เลือกวันที่รับงาน</h2>
+        <h2>Export Excel — เลือกวันที่รับงาน</h2>
         <button class="modal-close" onclick="closeModal('exportModal')">&times;</button>
       </div>
       <div class="modal-body">
@@ -807,13 +786,11 @@
     // CONFIGURATION (กำหนด Apps Script Web App URL ในไฟล์ index.html เท่านั้น)
     // =========================================================================
     const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygRT9zKTiefr-wJXg8tuw47_m6keiGlWBtK_tI6jieIpRc48po54gU8bWdT53Af6VU/exec'; // ใส่ Web App URL (/exec) ที่ได้จากการ Deploy Code.gs ตรงนี้
-    const STORAGE_KEY_DEMO_LOGS = 'DC2_DEMO_LOGS_V2';
     const AUTO_CHECK_INTERVAL_MS = 60000; // ตรวจว่าชีตมีการเปลี่ยนแปลงทุก 60 วินาที
 
     const STATE = {
       apiUrl: '',
       isGasHosted: typeof google !== 'undefined' && google.script && google.script.run,
-      isDemoMode: true,
       dataHash: '',
       lastChangedTime: '',
       serverDateISO: '',
@@ -835,9 +812,9 @@
     window.onload = function () {
       try {
         STATE.apiUrl = (DEFAULT_APPS_SCRIPT_URL || '').trim();
-        STATE.isDemoMode = !STATE.isGasHosted && !STATE.apiUrl;
         initDefaultEpodDates();
         buildTableHeader();
+        renderAll();
         fetchDataFromBackend(true);
         startAutoChangePolling();
       } catch (err) {
@@ -845,6 +822,10 @@
         showToast('เกิดข้อผิดพลาดในการเริ่มต้นหน้าจอ: ' + err.message, 'error');
       }
     };
+
+    function isBackendConfigured() {
+      return !!(STATE.isGasHosted || STATE.apiUrl);
+    }
 
     function getBangkokCurrentHHMM() {
       return new Intl.DateTimeFormat('en-GB', {
@@ -876,15 +857,6 @@
       return `${y}-${m}-${d}`;
     }
 
-    function getBangkokTodayDDMMYYYY() {
-      const iso = getBangkokTodayISO();
-      const [y, m, d] = iso.split('-');
-      return `${d}/${m}/${y}`;
-    }
-
-    /**
-     * แปลงวันที่ทุกรูปแบบ (เช่น Excel Serial 46361, yyyy-MM-dd, d/M/yyyy) ให้เป็น DD/MM/YYYY
-     */
     function formatDateDDMMYYYY(raw) {
       const s = String(raw == null ? '' : raw).trim();
       if (!s || s === '-') return '';
@@ -952,7 +924,14 @@
     // DATA FETCHING & CHANGE-ONLY AUTO REFRESH
     // =========================================================================
     async function fetchDataFromBackend(forceRender) {
-      STATE.isDemoMode = !STATE.isGasHosted && !STATE.apiUrl;
+      if (!isBackendConfigured()) {
+        STATE.loads = [];
+        populateFilterOptions();
+        renderAll();
+        updateSyncStatusUI();
+        return;
+      }
+
       const btn = document.getElementById('btnManualRefresh');
       if (btn) btn.disabled = true;
 
@@ -965,12 +944,10 @@
               .withFailureHandler(reject)
               .getControlTowerData();
           });
-        } else if (STATE.apiUrl) {
+        } else {
           const sep = STATE.apiUrl.includes('?') ? '&' : '?';
           const res = await fetch(`${STATE.apiUrl}${sep}api=1&_t=${Date.now()}`);
           data = await res.json();
-        } else {
-          data = buildDemoPayload();
         }
 
         if (!data || !data.success) {
@@ -986,7 +963,6 @@
         STATE.overdueRedGraceMin = Number(data.overdueRedGraceMin || 30);
         STATE.etaOverdueAlertMin = Number(data.etaOverdueAlertMin || 60);
 
-        // แสดงเวลา Update HH:mm ของรอบล่าสุดที่ข้อมูลเปลี่ยนแปลงจริงเท่านั้น
         if (data.lastChangedTime) {
           STATE.lastChangedTime = data.lastChangedTime;
         } else if (hashChanged || !STATE.lastChangedTime) {
@@ -1016,7 +992,7 @@
     function startAutoChangePolling() {
       if (STATE.autoCheckTimer) clearInterval(STATE.autoCheckTimer);
       STATE.autoCheckTimer = setInterval(async () => {
-        if (STATE.isDemoMode) return;
+        if (!isBackendConfigured()) return;
         try {
           let versionInfo;
           if (STATE.isGasHosted) {
@@ -1026,7 +1002,7 @@
                 .withFailureHandler(reject)
                 .getDataVersionInfo();
             });
-          } else if (STATE.apiUrl) {
+          } else {
             const sep = STATE.apiUrl.includes('?') ? '&' : '?';
             const res = await fetch(`${STATE.apiUrl}${sep}api=1&action=checkVersion&_t=${Date.now()}`);
             versionInfo = await res.json();
@@ -1037,7 +1013,6 @@
               await fetchDataFromBackend(true);
               showToast('ตรวจพบข้อมูลใหม่ในชีท — รีเฟรชตารางแล้ว', 'info');
             } else {
-              // ชีทไม่เปลี่ยนแปลง: คงเวลา Update HH:mm ของรอบก่อนหน้าไว้เหมือนเดิม
               if (versionInfo.lastChangedTime) {
                 STATE.lastChangedTime = versionInfo.lastChangedTime;
               }
@@ -1116,6 +1091,11 @@
     }
 
     async function runUpdateEpod() {
+      if (!isBackendConfigured()) {
+        showToast('กรุณาใส่ Web App URL ในตัวแปร DEFAULT_APPS_SCRIPT_URL ของไฟล์ index.html ก่อนใช้งาน', 'error');
+        return;
+      }
+
       const startISO = document.getElementById('epodStartDate').value;
       const endISO = document.getElementById('epodEndDate').value;
       const days = buildEpodDateList(startISO, endISO);
@@ -1138,7 +1118,7 @@
               .withFailureHandler(reject)
               .syncDeliveryConfirmationReport(startISO, endISO);
           });
-        } else if (STATE.apiUrl) {
+        } else {
           const resp = await fetch(STATE.apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1149,17 +1129,6 @@
             })
           });
           res = await resp.json();
-        } else {
-          // โหมดทดสอบ (Demo)
-          await new Promise(r => setTimeout(r, 500));
-          applyDemoEpodOverride();
-          STATE.lastChangedTime = getBangkokCurrentHHMM();
-          updateSyncStatusUI();
-          res = {
-            success: true,
-            daysProcessed: days.length,
-            totalRowsAppended: days.length * 42
-          };
         }
 
         if (!res || !res.success) {
@@ -1168,13 +1137,7 @@
 
         closeModal('epodModal');
         showToast(`อัปเดต EPOD สำเร็จ (${res.daysProcessed} วัน · เพิ่ม ${res.totalRowsAppended} แถว)`, 'success');
-
-        if (STATE.isDemoMode) {
-          renderAll();
-          if (STATE.activeLdt) renderDetailModalContent();
-        } else {
-          await fetchDataFromBackend(true);
-        }
+        await fetchDataFromBackend(true);
       } catch (err) {
         console.error('Update EPOD error:', err);
         showToast('Update EPOD ไม่สำเร็จ: ' + err.message, 'error');
@@ -1185,7 +1148,7 @@
     }
 
     // =========================================================================
-    // ALERT EVALUATION (4 รูปแบบข้อความตามสเปก)
+    // ALERT EVALUATION & CELL DISPLAY (ตัวเลขในช่องตารางเป็นเวลาแพลน, จบงาน = สีเขียว)
     // =========================================================================
     function parseHHMMToMin(hhmm) {
       if (!hhmm) return null;
@@ -1207,8 +1170,8 @@
       const stops = load.stops || [];
       const s = stops[stopIndex];
       const nowMin = getBangkokNowMinutes();
+      const planDisplayTime = s.arriveLive || s.planTime || '-';
 
-      // เช็ค Cross: สาขานี้ยังไม่มี EPOD แต่สาขาถัดไปมี Time check in หรือ EPOD แล้ว
       let isCross = false;
       if (!s.closePod) {
         for (let j = stopIndex + 1; j < stops.length; j++) {
@@ -1219,12 +1182,11 @@
         }
       }
 
-      // 1) ปิดงานแล้ว (EPOD)
       if (s.closePod) {
         return {
           colorClass: 'st-green',
           barClass: 'bar-green',
-          displayTime: s.closePod,
+          displayTime: planDisplayTime,
           alertType: 'ok',
           alertText: '-',
           isProblem: false,
@@ -1232,12 +1194,11 @@
         };
       }
 
-      // 2) ไม่ได้ปิดงาน หรือข้ามสาขา (Cross)
       if (isCross) {
         return {
           colorClass: s.checkIn ? 'st-red st-cross' : 'st-gray st-cross',
           barClass: 'bar-red',
-          displayTime: s.checkIn || s.arriveLive || '-',
+          displayTime: planDisplayTime,
           alertType: 'cross',
           alertText: 'ไม่ได้ปิดงาน หรือข้ามสาขา',
           isProblem: true,
@@ -1245,7 +1206,6 @@
         };
       }
 
-      // 3) เช็คอินแล้ว แต่ยังไม่ปิดงาน -> ตรวจว่าอยู่เกินเวลาลงสินค้าหรือไม่
       if (s.checkIn) {
         const ciMin = parseHHMMToMin(s.checkIn);
         const unloadMin = Number(s.unloadMin || 60);
@@ -1256,7 +1216,7 @@
             return {
               colorClass: 'st-red',
               barClass: 'bar-red',
-              displayTime: s.checkIn,
+              displayTime: planDisplayTime,
               alertType: 'over_unload',
               alertText: `อยู่สาขาเกินเวลาลงสินค้า ${formatDurationThai(overUnloadMin)}`,
               isProblem: true,
@@ -1267,7 +1227,7 @@
         return {
           colorClass: 'st-sky',
           barClass: 'bar-sky',
-          displayTime: s.checkIn,
+          displayTime: planDisplayTime,
           alertType: 'in_progress',
           alertText: '-',
           isProblem: false,
@@ -1275,7 +1235,6 @@
         };
       }
 
-      // 4) ยังไม่เช็คอิน -> ตรวจ ETA (DK -> DI -> DG)
       if (s.arriveLive) {
         const etaMin = parseHHMMToMin(s.arriveLive);
         if (etaMin !== null) {
@@ -1284,7 +1243,7 @@
             return {
               colorClass: 'st-orange',
               barClass: 'bar-orange',
-              displayTime: s.arriveLive,
+              displayTime: planDisplayTime,
               alertType: 'late_eta',
               alertText: `เลยเวลาถึงสาขา มาแล้ว ${formatDurationThai(lateEtaMin)}`,
               isProblem: true,
@@ -1295,7 +1254,7 @@
         return {
           colorClass: 'st-gray',
           barClass: '',
-          displayTime: s.arriveLive,
+          displayTime: planDisplayTime,
           alertType: 'waiting',
           alertText: '-',
           isProblem: false,
@@ -1303,7 +1262,6 @@
         };
       }
 
-      // 5) ไม่มีข้อมูลเวลาใดๆ -> No data (ไม่นับเป็น Problem)
       return {
         colorClass: 'st-purple',
         barClass: 'bar-purple',
@@ -1403,19 +1361,18 @@
       });
 
       const cards = [
-        { key: 'all', label: 'โหลดทั้งหมด', val: total, sub: 'Overall + Distance Matrix', cls: '' },
-        { key: 'problem', label: 'มีปัญหา · ยังไม่เช็ค', val: problemUnchecked, sub: 'Danger/Focus/เลยเวลา/Cross', cls: 'kpi-red' },
-        { key: 'progress', label: 'กำลังจัดส่ง', val: inProgress, sub: 'ยังไม่ปิดครบทุกสาขา', cls: 'kpi-blue' },
-        { key: 'complete', label: 'ส่งครบแล้ว', val: complete, sub: 'ปิด EPOD ครบ 100%', cls: 'kpi-green' },
-        { key: 'checked', label: 'บันทึก Remark แล้ว', val: checked, sub: 'ผูกคีย์ New load + Stop', cls: '' },
-        { key: 'postponed', label: 'มีสาขาเลื่อนส่ง', val: postponed, sub: 'ติ๊กเลื่อนส่งรายสาขา', cls: 'kpi-amber' }
+        { key: 'all', label: 'โหลดทั้งหมด', val: total, cls: '' },
+        { key: 'problem', label: 'งานที่ต้องติดตาม', val: problemUnchecked, cls: 'kpi-red' },
+        { key: 'progress', label: 'กำลังจัดส่ง', val: inProgress, cls: 'kpi-blue' },
+        { key: 'complete', label: 'ส่งครบแล้ว', val: complete, cls: 'kpi-green' },
+        { key: 'checked', label: 'บันทึก Remark แล้ว', val: checked, cls: '' },
+        { key: 'postponed', label: 'มีสาขาเลื่อนส่ง', val: postponed, cls: 'kpi-amber' }
       ];
 
       document.getElementById('kpiGrid').innerHTML = cards.map(c => `
         <div class="kpi-card ${c.cls} ${STATE.kpiFilter === c.key ? 'active' : ''}" onclick="setKpiFilter('${c.key}')">
           <div class="kpi-label">${c.label}</div>
           <div class="kpi-value">${c.val}</div>
-          <div class="kpi-sub">${c.sub}</div>
         </div>
       `).join('');
     }
@@ -1499,8 +1456,11 @@
       document.getElementById('tableCountInfo').textContent = `แสดง ${rows.length} / ${STATE.loads.length} โหลด`;
 
       if (!rows.length) {
+        const emptyMsg = !isBackendConfigured()
+          ? 'ยังไม่ได้เชื่อมต่อ Google Apps Script API (กรุณาใส่ Web App URL ในตัวแปร DEFAULT_APPS_SCRIPT_URL ของไฟล์ index.html)'
+          : 'ไม่พบข้อมูลโหลดใน Google Sheet หรือไม่ตรงตามเงื่อนไขที่เลือก';
         document.getElementById('tableBody').innerHTML = `
-          <tr><td colspan="29" style="padding:28px; color:#64748b;">ไม่พบข้อมูลโหลดตามเงื่อนไขที่เลือก</td></tr>
+          <tr><td colspan="29" style="padding:28px; color:#64748b;">${emptyMsg}</td></tr>
         `;
         return;
       }
@@ -1519,11 +1479,10 @@
             continue;
           }
           const se = ev.stopEvals[i];
-          const apiDot = s.epodSource === 'API' ? '<span class="api-dot" title="EPOD ล่าสุดจาก delivery_confirmation_report"></span>' : '';
-          const tip = `${s.stopNo}. ${s.code} ${s.name}\nNew load+Stop: ${s.newLoadStop}\nETA: ${s.arriveLive || '-'} | Check-in: ${s.checkIn || '-'} | EPOD: ${s.epodFull || '-'}\nAlert: ${se.alertText}`;
+          const tip = `${s.stopNo}. ${s.code} ${s.name}\nNew load+Stop: ${s.newLoadStop}\nPlan/ETA: ${s.arriveLive || '-'} | Check-in: ${s.checkInFull || s.checkIn || '-'} | EPOD: ${s.epodFull || '-'}\nAlert: ${se.alertText}`;
           stopCells += `
             <td class="stop-cell" title="${escapeHtml(tip)}" onclick="openTruckDetail('${escapeJs(load.ldt)}', '${escapeJs(s.newLoadStop)}')">
-              <div class="stop-box ${se.colorClass}">${escapeHtml(se.displayTime)}${apiDot}</div>
+              <div class="stop-box ${se.colorClass}">${escapeHtml(se.displayTime)}</div>
             </td>
           `;
         }
@@ -1575,6 +1534,13 @@
       document.getElementById('detailModal').classList.add('open');
     }
 
+    function getArriveSourceLabel(s) {
+      if (s.baomoveArrive) return '(Baomove)';
+      if (s.actualDcArrive) return '(Actual)';
+      if (s.planTime) return '(Plan)';
+      return '';
+    }
+
     function renderDetailModalContent() {
       const load = STATE.loads.find(l => l.ldt === STATE.activeLdt);
       if (!load) return;
@@ -1586,7 +1552,7 @@
         <span><b>พขร.:</b> ${escapeHtml(load.driver)} (${escapeHtml(load.tel)})</span>
         <span><b>จังหวัด:</b> ${escapeHtml(load.province)}</span>
         <span><b>วันที่รับงาน:</b> ${escapeHtml(formatDateDDMMYYYY(load.pickupDate) || '-')}</span>
-        <span><b>ออกคลัง DC2 (EPOD BZ):</b> ${escapeHtml(load.dcDepartFull || load.dcActualFinish || '-')}</span>
+        <span><b>ออกคลัง DC2 (EPOD):</b> ${escapeHtml(load.dcDepartFull || load.dcActualFinish || '-')}</span>
         <span><b>SLA:</b> ${escapeHtml(load.slaType)} (${escapeHtml(load.slaAlert1)})</span>
       `;
 
@@ -1599,10 +1565,7 @@
           ? 'alert-text-red'
           : (se.alertType === 'late_eta' ? 'alert-text-orange' : 'alert-text-muted');
 
-        const epodBadge = s.epodSource === 'API'
-          ? '<span class="api-tag">API ล่าสุด</span>'
-          : (s.epodSource === 'DM' ? '<span class="api-tag" style="background:#e2e8f0;color:#334155;">DM Col BZ</span>' : '');
-
+        const arriveSourceLabel = getArriveSourceLabel(s);
         const logBadge = log && (log.checked || log.remark)
           ? '<span class="badge b-ok">มี Remark</span>'
           : '';
@@ -1618,7 +1581,7 @@
             </div>
             <div class="kv-row">
               <div class="kv-label">Time arrive store plan :</div>
-              <div>${escapeHtml(s.arriveLive || '-')} <span style="color:#64748b;">(DK: ${escapeHtml(s.baomoveArrive || '-')} · DI: ${escapeHtml(s.actualDcArrive || '-')} · DG: ${escapeHtml(s.planTime || '-')})</span></div>
+              <div>${escapeHtml(s.arriveLive || '-')} ${arriveSourceLabel ? `<span style="color:#64748b;">${escapeHtml(arriveSourceLabel)}</span>` : ''}</div>
             </div>
             <div class="kv-row">
               <div class="kv-label">Time depart store :</div>
@@ -1630,7 +1593,7 @@
             </div>
             <div class="kv-row">
               <div class="kv-label">Timestamp (EPOD) :</div>
-              <div><b>${escapeHtml(s.epodFull || s.closePod || '-')}</b> ${epodBadge}</div>
+              <div><b>${escapeHtml(s.epodFull || s.closePod || '-')}</b></div>
             </div>
             <div class="kv-row">
               <div class="kv-label">Alert :</div>
@@ -1656,7 +1619,7 @@
 
       const log = (load.stopLogs || {})[stop.newLoadStop] || null;
       document.getElementById('rmStoreHeader').textContent = `${stop.stopNo}. ${stop.code} — ${stop.name}`;
-      document.getElementById('rmKeyDisplay').textContent = `New load + Stop: ${stop.newLoadStop}`;
+      document.getElementById('rmKeyDisplay').textContent = stop.newLoadStop;
 
       setRemarkStatus(log && log.status ? log.status : 'Pass');
       document.getElementById('rmRootCause').value = (log && log.rootCause) ? log.rootCause : '';
@@ -1674,6 +1637,11 @@
     }
 
     async function submitRemark(isClear) {
+      if (!isBackendConfigured()) {
+        showToast('กรุณาเชื่อมต่อ Apps Script API ก่อนบันทึก Remark', 'error');
+        return;
+      }
+
       const load = STATE.loads.find(l => l.ldt === STATE.activeLdt);
       const stop = load && (load.stops || []).find(s => s.newLoadStop === STATE.activeStopKey);
       if (!load || !stop) return;
@@ -1708,36 +1676,13 @@
               .withFailureHandler(reject)
               .saveDailyLog(payload);
           });
-        } else if (STATE.apiUrl) {
+        } else {
           const resp = await fetch(STATE.apiUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify(payload)
           });
           res = await resp.json();
-        } else {
-          // โหมดทดสอบ: เก็บลง localStorage แบบเขียนทับคีย์ New load + Stop
-          const demoLogs = JSON.parse(localStorage.getItem(STORAGE_KEY_DEMO_LOGS) || '{}');
-          if (isClear) {
-            delete demoLogs[stop.newLoadStop];
-            res = { success: true, log: null };
-          } else {
-            const nowStr = new Intl.DateTimeFormat('en-GB', {
-              timeZone: 'Asia/Bangkok', day: '2-digit', month: '2-digit', year: 'numeric',
-              hour: '2-digit', minute: '2-digit', hour12: false
-            }).format(new Date()).replace(',', '');
-            demoLogs[stop.newLoadStop] = {
-              checked: true,
-              status: payload.status,
-              rootCause: payload.rootCause,
-              isPostponed: payload.isPostponed,
-              remark: payload.remark,
-              checkingTime: nowStr,
-              updatedBy: 'Demo User'
-            };
-            res = { success: true, log: demoLogs[stop.newLoadStop] };
-          }
-          localStorage.setItem(STORAGE_KEY_DEMO_LOGS, JSON.stringify(demoLogs));
         }
 
         if (!res || !res.success) {
@@ -1806,7 +1751,7 @@
       const selDate = document.getElementById('exportPickupDateSelect').value;
       const matched = STATE.loads.filter(l => (formatDateDDMMYYYY(l.pickupDate) || 'ไม่ระบุวันที่') === selDate);
       const totalStops = matched.reduce((acc, l) => acc + (l.stops ? l.stops.length : 0), 0);
-      const totalRows = matched.length + totalStops; // รวมแถว DC2 + แถวสาขาทั้งหมด
+      const totalRows = matched.length + totalStops;
 
       document.getElementById('exportDatePreview').innerHTML =
         `วันที่รับงาน <b>${escapeHtml(selDate)}</b>: พบทั้งหมด <b>${matched.length} โหลด</b> (รวม <b>${totalRows} แถว</b> = DC2 ${matched.length} + สาขา ${totalStops})`;
@@ -1824,24 +1769,24 @@
 
       const exportHHmm = getBangkokHHmmCompact();
       const headers = [
-        'New Load',               // 1 (ref + เวลา export เช่น DC2-01-355-2236)
-        'New load + Stop',        // 2 (คีย์จาก Distance Matrix Col AT)
-        'วันที่เข้ารับงาน',          // 3 (DD/MM/YYYY)
-        'LDT',                    // 4
-        'SLA',                    // 5
-        'ทะเบียน',                 // 6
-        'ประเภทรถ',                // 7
-        'บริษัท',                  // 8
-        'พขร.',                   // 9
-        'จังหวัดส่ง',               // 10
-        'ลำดับจุด',                // 11
-        'รหัสสาขา',                // 12
-        'ชื่อสาขา',                 // 13
-        'Time arrive store plan', // 14
-        'Time check in',          // 15
-        'Timestamp (EPOD)',       // 16
-        'Alert',                  // 17
-        'Remark'                  // 18 (รวมสถานะ/สาเหตุ/เลื่อนส่ง/Remark ล่าสุด)
+        'New Load',
+        'New load + Stop',
+        'วันที่เข้ารับงาน',
+        'LDT',
+        'SLA',
+        'ทะเบียน',
+        'ประเภทรถ',
+        'บริษัท',
+        'พขร.',
+        'จังหวัดส่ง',
+        'ลำดับจุด',
+        'รหัสสาขา',
+        'ชื่อสาขา',
+        'Time arrive store plan',
+        'Time check in',
+        'Timestamp (EPOD)',
+        'Alert',
+        'Remark'
       ];
 
       const rows = [headers];
@@ -1850,7 +1795,6 @@
         const newLoadWithTime = `${load.newLoad}-${exportHHmm}`;
         const formattedPickupDate = formatDateDDMMYYYY(load.pickupDate);
 
-        // แถว DC2 (ต้นทาง — เวลาออกคลังมาจาก EPOD Col BZ)
         rows.push([
           newLoadWithTime,
           load.dcNewLoadStop || `${load.newLoad}-0`,
@@ -1872,7 +1816,6 @@
           ''
         ]);
 
-        // แถวสาขา 1..N
         const ev = evaluateLoadSummary(load);
         (load.stops || []).forEach((s, idx) => {
           const se = ev.stopEvals[idx];
@@ -1958,184 +1901,6 @@
 
     function escapeJs(s) {
       return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-    }
-
-    // =========================================================================
-    // DEMO MODE DATA (สำหรับทดลองกดดูหน้าจอ, Update EPOD, Remark และ Export)
-    // =========================================================================
-    function buildDemoPayload() {
-      const todayDDMMYYYY = getBangkokTodayDDMMYYYY();
-      const savedDemoLogs = JSON.parse(localStorage.getItem(STORAGE_KEY_DEMO_LOGS) || '{}');
-
-      const demoLoads = [
-        {
-          origIdx: 1,
-          pickupDate: todayDDMMYYYY,
-          newLoad: 'DC2-05-101',
-          dcNewLoadStop: 'DC2-05-101-0',
-          ldt: 'LDT123456789',
-          slaType: 'D+0',
-          plate: '71-8842',
-          truckType: '6W',
-          subcon: 'TDM-RCP',
-          tel: '089-123-4567',
-          driver: 'สมชาย ใจดี',
-          province: 'ชลบุรี',
-          slaAlert1: 'Focus',
-          dcCode: 'DC2',
-          dcDepartFull: '5/12/2026 06:45',
-          dcActualFinish: '06:45',
-          totalStops: 3,
-          closedStops: 1,
-          stops: [
-            {
-              stopNo: 1,
-              newLoadStop: 'DC2-05-101-1',
-              code: '1234',
-              name: 'เทสๆ สาขา 1',
-              unloadMin: 45,
-              planTime: '08:00',
-              actualDcArrive: '08:10',
-              baomoveArrive: '08:10',
-              arriveLive: '08:10',
-              departLive: '08:55',
-              checkIn: '08:05',
-              checkInFull: '5/12/2026 08:05',
-              closePod: '08:20',
-              epodFull: '5/12/2026 08:20',
-              epodSource: 'DM'
-            },
-            {
-              stopNo: 2,
-              newLoadStop: 'DC2-05-101-2',
-              code: '1571',
-              name: 'ตลาดหนองมน',
-              unloadMin: 50,
-              planTime: '09:30',
-              actualDcArrive: '09:40',
-              baomoveArrive: '09:45',
-              arriveLive: '09:45',
-              departLive: '10:35',
-              checkIn: '09:50',
-              checkInFull: '5/12/2026 09:50',
-              closePod: '',
-              epodFull: '',
-              epodSource: ''
-            },
-            {
-              stopNo: 3,
-              newLoadStop: 'DC2-05-101-3',
-              code: '1581',
-              name: 'บางแสนสาย 2',
-              unloadMin: 40,
-              planTime: '11:00',
-              actualDcArrive: '11:15',
-              baomoveArrive: '11:20',
-              arriveLive: '11:20',
-              departLive: '12:00',
-              checkIn: '',
-              checkInFull: '',
-              closePod: '',
-              epodFull: '',
-              epodSource: ''
-            }
-          ],
-          stopLogs: {}
-        },
-        {
-          origIdx: 2,
-          pickupDate: todayDDMMYYYY,
-          newLoad: 'DC2-05-204',
-          dcNewLoadStop: 'DC2-05-204-0',
-          ldt: 'DC5-5-138',
-          slaType: 'D+1',
-          plate: '70-4519',
-          truckType: '4WJ',
-          subcon: 'TDM-TPJ',
-          tel: '092-555-8811',
-          driver: 'นพรัตน์ จันทา',
-          province: 'ระยอง',
-          slaAlert1: 'Danger',
-          dcCode: 'DC2',
-          dcDepartFull: '5/12/2026 07:15',
-          dcActualFinish: '07:15',
-          totalStops: 2,
-          closedStops: 0,
-          stops: [
-            {
-              stopNo: 1,
-              newLoadStop: 'DC2-05-204-1',
-              code: '2011',
-              name: 'มาบตาพุด',
-              unloadMin: 45,
-              planTime: '09:00',
-              actualDcArrive: '09:10',
-              baomoveArrive: '09:15',
-              arriveLive: '09:15',
-              departLive: '10:00',
-              checkIn: '09:20',
-              checkInFull: '5/12/2026 09:20',
-              closePod: '',
-              epodFull: '',
-              epodSource: ''
-            },
-            {
-              stopNo: 2,
-              newLoadStop: 'DC2-05-204-2',
-              code: '2055',
-              name: 'บ้านฉาง',
-              unloadMin: 45,
-              planTime: '10:30',
-              actualDcArrive: '10:45',
-              baomoveArrive: '10:50',
-              arriveLive: '10:50',
-              departLive: '11:35',
-              checkIn: '11:10',
-              checkInFull: '5/12/2026 11:10',
-              closePod: '',
-              epodFull: '',
-              epodSource: ''
-            }
-          ],
-          stopLogs: {}
-        }
-      ];
-
-      demoLoads.forEach(l => {
-        l.stops.forEach(s => {
-          if (savedDemoLogs[s.newLoadStop]) {
-            l.stopLogs[s.newLoadStop] = savedDemoLogs[s.newLoadStop];
-          }
-        });
-      });
-
-      return {
-        success: true,
-        dataHash: 'demo-v2',
-        serverDateISO: getBangkokTodayISO(),
-        overdueRedGraceMin: 30,
-        etaOverdueAlertMin: 60,
-        loads: demoLoads
-      };
-    }
-
-    function applyDemoEpodOverride() {
-      const targetLoad = STATE.loads.find(l => l.ldt === 'LDT123456789');
-      if (!targetLoad) return;
-      const st1 = targetLoad.stops.find(s => s.code === '1234');
-      if (st1) {
-        // จำลองการแปลง 05/12/2026,09:01:28 -> 5/12/2026 09:01 และเลือกเพราะใหม่กว่า 5/12/2026 08:20
-        st1.epodFull = '5/12/2026 09:01';
-        st1.closePod = '09:01';
-        st1.epodSource = 'API';
-      }
-      const st2 = targetLoad.stops.find(s => s.code === '1571');
-      if (st2 && !st2.closePod) {
-        st2.epodFull = '5/12/2026 10:42';
-        st2.closePod = '10:42';
-        st2.epodSource = 'API';
-        targetLoad.closedStops = targetLoad.stops.filter(s => !!s.closePod).length;
-      }
     }
   </script>
 </body>
